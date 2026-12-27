@@ -30,6 +30,7 @@ const graph = [
     telephone: `+1${site.phone.replace(/\D/g, '')}`,
     email: site.email,
     image: shareUrl,
+    logo: new URL('/logo.png', Astro.site).href,
     address: { '@type': 'PostalAddress', addressLocality: 'Salem', addressRegion: 'OR', addressCountry: 'US' },
     areaServed: { '@type': 'City', name: 'Salem, Oregon' },
   },
@@ -45,7 +46,9 @@ const graph = [
     <title>{title}</title>
     <meta name="description" content={description} />
     {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={url} />}
-    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="icon" type="image/png" sizes="96x96" href="/favicon.png" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta property="og:site_name" content={site.name} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
