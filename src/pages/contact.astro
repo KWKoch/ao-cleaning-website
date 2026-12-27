@@ -1,0 +1,22 @@
+---
+import Base from '../layouts/Base.astro';
+import Grid from '../components/Grid.astro';
+import Block from '../components/Block.astro';
+import ContactForm from '../components/ContactForm.astro';
+---
+<Base
+  title="Contact | Request a Cleaning Quote Today — AO Cleaning Company"
+  description="Get in touch with AO Cleaning Company for reliable cleaning services including move outs, construction, real estate, and commercial cleaning. Contact us today!"
+>
+  <section class="cream">
+    <Grid m={19} d={17}>
+      <Block m="2 / 2 / 4 / 10" d="2 / 4 / 5 / 24" class="center"><h1>Contact Us</h1></Block>
+      <Block m="4 / 2 / 7 / 9" d="5 / 10 / 7 / 18">Interested in working together? Fill out some info and we will be in touch shortly. We can’t wait to hear from you!</Block>
+      <Block m="7 / 2 / 19 / 10" d="7 / 6 / 17 / 22"><ContactForm submitLabel="SEND" /></Block>
+    </Grid>
+  </section>
+</Base>
+
+<style>
+  @media (min-width: 768px) { section { padding: 3.3vmax 0; } }
+</style>

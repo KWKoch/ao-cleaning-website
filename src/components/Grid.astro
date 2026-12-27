@@ -1,0 +1,6 @@
+---
+// rows: number of grid rows on phones (m) and on larger screens (d).
+interface Props { m: number; d: number; gap?: string }
+const { m, d, gap = '11px' } = Astro.props;
+---
+<div class="grid" style={`--rows-m:${m};--rows-d:${d};--gap:${gap}`}><slot /></div>

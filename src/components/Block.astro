@@ -1,0 +1,6 @@
+---
+// m / d: "row-start / col-start / row-end / col-end" on phones / larger screens.
+interface Props { m: string; d: string; class?: string }
+const { m, d, class: cls } = Astro.props;
+---
+<div class:list={['block', cls]} style={`--m:${m};--d:${d}`}><slot /></div>

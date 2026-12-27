@@ -1,0 +1,29 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import Grid from '../components/Grid.astro';
+import Block from '../components/Block.astro';
+import mop from '../assets/mop.webp';
+---
+<Base
+  title="About | Discover Cleaner Spaces Today — AO Cleaning Company"
+  description="AO Cleaning Company offers eco-friendly, reliable cleaning services in Salem, Oregon. Trust our experienced team for a healthier, spotless space for your home or business."
+>
+  <Grid m={22} d={23}>
+    <Block m="2 / 2 / 4 / 10" d="1 / 2 / 9 / 12" class="heading"><h1>Family-Founded. Built on honest, hard work.</h1></Block>
+    <Block m="4 / 2 / 10 / 10" d="10 / 2 / 17 / 13">
+      <p>AO Cleaning Co. was founded by five sisters with a shared commitment to excellence and outstanding service. With more than 15 years of professional experience, we have built our reputation on integrity, reliability, and the highest standards of quality.</p>
+      <p>We are proud to use non-toxic, environmentally responsible products that are both safe and highly effective, ensuring a healthier space for you, your family, and your employees. Every service we provide is backed by our satisfaction guarantee, reflecting our dedication to delivering results you can trust.</p>
+      <p>Based in Salem, Oregon, and proudly serving the surrounding areas, AO Cleaning Co. looks forward to the opportunity to partner with you in creating and maintaining a clean, welcoming environment.</p>
+    </Block>
+    <Block m="10 / 1 / 23 / 11" d="2 / 16 / 24 / 26" class="photo">
+      <Image src={mop} alt="A mop with a beige mop head standing upright on a light-colored surface against a plain, light background." widths={[800, 1200, 1673]} sizes="(min-width: 768px) 105vw, 200vw" loading="eager" />
+    </Block>
+  </Grid>
+</Base>
+
+<style is:global>
+  .photo { position: relative; }
+  .photo img { position: absolute; inset: 0; }
+  @media (min-width: 768px) { .heading { align-self: center; } }
+</style>

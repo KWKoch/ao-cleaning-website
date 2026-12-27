@@ -1,0 +1,99 @@
+---
+import { nav, site } from '../data/site';
+const path = Astro.url.pathname.replace(/(\.html|\/)$/, '');
+---
+<header id="header">
+  <a class="site-title" href="/">{site.name}</a>
+  <button type="button" aria-expanded="false" aria-controls="nav" aria-label="Open Menu"><span></span><span></span></button>
+  <nav id="nav">
+    {nav.map((n) => <a href={n.href} aria-current={path === n.href ? 'page' : undefined}>{n.label}</a>)}
+  </nav>
+</header>
+
+<style>
+  header {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 81px;
+    padding: 0 var(--gutter);
+    background: #fff;
+  }
+  a { text-decoration: none; }
+  .site-title { position: relative; z-index: 2; font-size: 1rem; line-height: 1.2; }
+  button {
+    position: relative;
+    z-index: 2;
+    width: 35px;
+    height: 35px;
+    margin-right: 5px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+  }
+  button span {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 1px;
+    background: #000;
+    transition: transform 0.25s, top 0.25s;
+  }
+  button span:first-child { top: 12px; }
+  button span:last-child { top: 23px; }
+  button[aria-expanded='true'] span { top: 17px; }
+  button[aria-expanded='true'] span:first-child { transform: rotate(45deg); }
+  button[aria-expanded='true'] span:last-child { transform: rotate(-45deg); }
+  nav {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    background: #fff;
+    font-size: calc(1.8 * var(--step) + 1rem);
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity 0.25s, visibility 0.25s;
+  }
+  button[aria-expanded='true'] + nav { visibility: visible; opacity: 1; }
+  nav a[aria-current] { box-shadow: 0 1px; }
+  @media (min-width: 768px) {
+    .site-title { font-size: calc(0.5 * var(--step) + 1rem); }
+    button { display: none; }
+    nav {
+      position: static;
+      flex-direction: row;
+      gap: 36px;
+      font-size: 1rem;
+      visibility: visible;
+      opacity: 1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    nav, button span { transition: none; }
+  }
+</style>
+
+<script>
+  const button = document.querySelector<HTMLButtonElement>('#header button')!;
+  const toggle = (open: boolean) => {
+    button.setAttribute('aria-expanded', String(open));
+    button.setAttribute('aria-label', open ? 'Close Menu' : 'Open Menu');
+    document.body.style.overflow = open ? 'hidden' : '';
+  };
+  button.addEventListener('click', () => toggle(button.getAttribute('aria-expanded') !== 'true'));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && button.getAttribute('aria-expanded') === 'true') {
+      toggle(false);
+      button.focus();
+    }
+  });
+  matchMedia('(min-width: 768px)').addEventListener('change', () => toggle(false));
+</script>

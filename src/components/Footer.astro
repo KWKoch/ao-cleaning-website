@@ -1,0 +1,23 @@
+---
+import Grid from './Grid.astro';
+import Block from './Block.astro';
+import { site } from '../data/site';
+---
+<footer>
+  <Grid m={3} d={3}>
+    <Block m="1 / 2 / 2 / 10" d="1 / 2 / 3 / 26" class="center">{site.name}</Block>
+    <Block m="2 / 2 / 4 / 10" d="2 / 2 / 4 / 26" class="center">
+      <a href={`mailto:${site.email}`}>{site.email}</a><br />
+      <a href={`tel:+1${site.phone.replace(/\D/g, '')}`}>{site.phone}</a>
+    </Block>
+  </Grid>
+</footer>
+
+<style>
+  footer { padding: 8px 0 0; min-height: 10vh; }
+  @media (min-width: 768px) {
+    footer { padding: 14px 0; }
+    a:first-child { display: inline-block; margin-top: 10px; }
+  }
+  a { text-decoration: none; }
+</style>

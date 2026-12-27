@@ -1,0 +1,87 @@
+---
+import { interests, site } from '../data/site';
+interface Props { submitLabel?: string }
+const { submitLabel = 'Send' } = Astro.props;
+---
+<!-- Squarespace's form service does not come with the copy, so for now this
+     opens the visitor's email app with the message filled in. -->
+<form action={`mailto:${site.email}`} method="post" enctype="text/plain" data-email={site.email}>
+  <fieldset>
+    <legend>Name</legend>
+    <div class="names">
+      <label class="small">First Name <i>(required)</i><input name="First name" autocomplete="given-name" required /></label>
+      <label class="small">Last Name <i>(required)</i><input name="Last name" autocomplete="family-name" required /></label>
+    </div>
+  </fieldset>
+  <label>Phone<input name="Phone" type="tel" autocomplete="tel" /></label>
+  <label>Email <i>(required)</i><input name="Email" type="email" autocomplete="email" required /></label>
+  <label>Message <i>(required)</i><textarea name="Message" required></textarea></label>
+  <fieldset>
+    <legend>I am interested in:</legend>
+    <div class="pills">
+      {interests.map((i) => <label><input type="checkbox" name="Interested in" value={i} /><span>{i}</span></label>)}
+    </div>
+  </fieldset>
+  <button type="submit">{submitLabel}</button>
+  <p role="status" hidden>Your email app should now be open with your message ready to send. If it isn’t, email us at <a href={`mailto:${site.email}`}>{site.email}</a>.</p>
+</form>
+
+<style>
+  form { line-height: 1.5; }
+  fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+  legend { padding: 0; margin-bottom: 8px; }
+  label { display: block; margin-bottom: 20px; }
+  i { margin-left: 5px; font-size: 0.875rem; font-style: normal; opacity: 0.7; }
+  .names { display: flex; gap: 10px; }
+  .names label { flex: 1; min-width: 0; }
+  .small { font-size: 0.875rem; }
+  input:not([type='checkbox']), textarea {
+    display: block;
+    width: 100%;
+    height: 39px;
+    padding: 6px 0;
+    border: 0;
+    border-bottom: 1px solid #767472;
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+    font: 1rem/1.5 'Pontano Sans', sans-serif;
+  }
+  textarea { height: 104px; resize: vertical; }
+  .pills { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 20px; }
+  .pills label { position: relative; margin: 0; font-size: 0.875rem; cursor: pointer; }
+  .pills input { position: absolute; opacity: 0; }
+  .pills span { display: block; padding: 2px 10px 1px; border: 1px solid #767472; }
+  .pills input:checked + span { background: #000; border-color: #000; color: #fff; }
+  .pills input:focus-visible + span { outline: 2px solid #000; outline-offset: 3px; }
+  button {
+    min-width: 150px;
+    height: 35px;
+    padding: 0 56px;
+    border: 2px solid #000;
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    line-height: 1;
+    cursor: pointer;
+  }
+  button:hover { opacity: 0.7; }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLFormElement>('form[data-email]').forEach((form) => {
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const data = new FormData(form);
+      const body = [...new Set(data.keys())]
+        .map((k) => [k, data.getAll(k).filter(Boolean).join(', ')])
+        .filter(([, v]) => v)
+        .map(([k, v]) => `${k}: ${v}`)
+        .join('\r\n');
+      const subject = `Website inquiry from ${data.get('First name')} ${data.get('Last name')}`;
+      location.href = `mailto:${form.dataset.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      form.querySelector<HTMLElement>('[role=status]')!.hidden = false;
+    });
+  });
+</script>

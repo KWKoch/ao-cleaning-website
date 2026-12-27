@@ -1,0 +1,98 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import Grid from '../components/Grid.astro';
+import Block from '../components/Block.astro';
+import ContactForm from '../components/ContactForm.astro';
+import { homeServices } from '../data/site';
+import livingRoom from '../assets/living-room.webp';
+---
+<Base
+  title="AO Cleaning Company | Professional Cleaning in Salem, OR"
+  description="Professional cleaning services in Salem, OR specializing in move outs, construction, real estate, and commercial spaces with non-toxic solutions."
+>
+  <section class="hero">
+    <Grid m={21} d={28}>
+      <Block m="1 / 1 / 22 / 11" d="1 / 1 / 29 / 27" class="photo">
+        <Image src={livingRoom} widths={[800, 1400, 2000, 2500]} sizes="95vw" loading="eager" fetchpriority="high"
+          alt="Bright, modern living room with white walls, high vaulted ceiling with recessed lighting, wood floor, and minimal decor. Features a white sofa, two white armchairs, a black coffee table, and various potted plants." />
+      </Block>
+      <Block m="6 / 1 / 8 / 11" d="7 / 5 / 10 / 23" class="over middle"><h1>We don’t cut corners</h1></Block>
+      <Block m="8 / 1 / 10 / 9" d="9 / 5 / 13 / 23" class="over middle"><h2>— we clean them.</h2></Block>
+    </Grid>
+  </section>
+
+  <section class="intro">
+    <Grid m={16} d={10} gap="0px">
+      <Block m="2 / 2 / 7 / 11" d="1 / 2 / 9 / 12" class="founded"><h2>Founded by 5 sisters, who simply get it.</h2></Block>
+      <Block m="6 / 2 / 16 / 10" d="4 / 11 / 9 / 21">
+        <p>We are a family-founded business, with over 15 years of combined experience. We are proud to serve Salem, Oregon, and the surrounding areas with safe, non-toxic cleaning solutions that deliver spotless results without compromise.</p>
+        <p>Built on honesty, hard work, and a true dedication to customer satisfaction, we guarantee a clean you can feel good about.</p>
+      </Block>
+    </Grid>
+  </section>
+
+  <section>
+    <Grid m={17} d={16}>
+      <Block m="2 / 2 / 5 / 10" d="4 / 3 / 7 / 14" class="middle-m"><h1>Our Services</h1></Block>
+      <Block m="6 / 2 / 17 / 10" d="4 / 14 / 17 / 26" class="services">
+        {homeServices.map((s, i) => (
+          <details name="services" open={i === 0}>
+            <summary><h3>{s.title}</h3></summary>
+            <p class="small-text">{s.text}</p>
+          </details>
+        ))}
+      </Block>
+    </Grid>
+  </section>
+
+  <section class="cream">
+    <Grid m={28} d={21}>
+      <Block m="3 / 2 / 6 / 10" d="2 / 6 / 5 / 22" class="center"><h1>Contact Us</h1></Block>
+      <Block m="6 / 2 / 9 / 10" d="5 / 10 / 6 / 19">If you’re interested in collaborating, please provide your information, and we will contact you soon. We look forward to connecting with you!</Block>
+      <Block m="10 / 2 / 27 / 10" d="7 / 8 / 21 / 20"><ContactForm /></Block>
+    </Grid>
+  </section>
+</Base>
+
+<style>
+  /* Inset from the page edges, so its grid needs no gutters of its own. */
+  .hero { --inset: 8vw; padding: 0 4vw 4vw; }
+  .hero :global(.photo) { position: relative; }
+  .hero :global(.photo)::after { content: ''; position: absolute; inset: 0; background: rgb(0 0 0 / 0.15); }
+  .hero :global(.photo img) { position: absolute; inset: 0; }
+  .hero :global(.over) { z-index: 1; color: #fff; }
+  /* The headline fills its block, like the original's scaled text. */
+  .hero h1 { font-size: 9.4vw; line-height: 1.056; white-space: nowrap; }
+  @media (min-width: 768px) {
+    .hero h1 { font-size: min(6.47vw, 105px); }
+  }
+  /* Keep the heading clear of the paragraph beside it on tablets. */
+  @media (min-width: 768px) and (max-width: 1100px) {
+    .intro :global(.founded) { padding-right: 12%; }
+  }
+  details { border-top: 1px solid #000; }
+  details:last-child { border-bottom: 1px solid #000; }
+  summary {
+    position: relative;
+    display: block;
+    padding: 15.5px 48px 15.5px 0;
+    cursor: pointer;
+    list-style: none;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary::before, summary::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    right: 0;
+    width: 24px;
+    height: 3px;
+    margin-top: -1.5px;
+    background: #000;
+  }
+  summary::after { transform: rotate(90deg); transition: transform 0.2s; }
+  details[open] summary::after { transform: none; }
+  details p { max-width: 70%; margin: 0; padding: 16px 0 46px; }
+  @media (max-width: 767px) { details p { max-width: 85%; } }
+</style>
