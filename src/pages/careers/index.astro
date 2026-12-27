@@ -1,0 +1,49 @@
+---
+import Base from '../../layouts/Base.astro';
+import Narrow from '../../components/Narrow.astro';
+import DraftNote from '../../components/DraftNote.astro';
+import { openJobs, payRange } from '../../data/jobs';
+import { site } from '../../data/site';
+const draft = openJobs.some((j) => !j.confirmed);
+---
+<Base
+  title="Careers | Cleaning Jobs in Salem, OR — AO Cleaning Company"
+  description="Join AO Cleaning Company, a family-founded cleaning company in Salem, Oregon. See open jobs, pay and hours, and apply from your phone."
+  noindex={draft}
+>
+  {draft && <DraftNote />}
+  <Narrow>
+    <h1>Work with us</h1>
+    <p>AO Cleaning Co. was founded by five sisters, and we are growing. We look for honest, careful people, and we teach the rest.</p>
+
+    <h2>Open jobs</h2>
+    {openJobs.length ? openJobs.map((j) => (
+      <a class="job" href={`/careers/${j.slug}`}>
+        <h3>{j.title}</h3>
+        <span>{payRange(j)}, {j.employment.label.toLowerCase().replace('w-2', 'W-2')}</span>
+        <span>{j.towns.join(' and ')}</span>
+        <span class="more">See the job and apply</span>
+      </a>
+    )) : <p>We have no open jobs right now. You can still say hello at <a href={`mailto:${site.email}`}>{site.email}</a>.</p>}
+
+    <h2>What a workday is like</h2>
+    <p>You start beside an experienced cleaner and work through a checklist for each room. In your first month you work in a pair, and someone checks each job with you so you know what a good clean looks like.</p>
+    <p>We pay for training, and for travel between jobs on the same day.</p>
+
+    <h2>How hiring works</h2>
+    <ol>
+      <li><strong>Apply.</strong> It takes a few minutes on your phone, and you don’t need a résumé.</li>
+      <li><strong>Phone call.</strong> About 10 minutes on hours, area, pay and the work.</li>
+      <li><strong>Interview.</strong> Everyone gets the same questions.</li>
+      <li><strong>Offer.</strong> In writing, after we speak to two references. It depends on a background check, which is the same for everyone in the job.</li>
+      <li><strong>Paid skills day.</strong> We show you our method, and you try it.</li>
+    </ol>
+    <p>We consider everyone fairly, whatever their race, color, religion, sex, sexual orientation, gender identity, national origin, age, disability, veteran status or any other status protected by law.</p>
+  </Narrow>
+</Base>
+
+<style>
+  .job { display: block; margin-bottom: 16px; padding: 24px; background: var(--cream); text-decoration: none; }
+  .job span { display: block; margin-top: 6px; }
+  .job .more { margin-top: 16px; text-decoration: underline; text-underline-offset: 4px; }
+</style>

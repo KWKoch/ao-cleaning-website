@@ -1,0 +1,119 @@
+---
+import '../styles/forms.css';
+import type { Job } from '../data/jobs';
+import { site } from '../data/site';
+import * as options from '../lib/hiring/options';
+interface Props { job: Job }
+const { job } = Astro.props;
+---
+<form class="form" action="/api/applications" method="post" enctype="multipart/form-data" data-application data-phone={site.phone}>
+  <input type="hidden" name="job" value={job.slug} />
+  <p class="trap" aria-hidden="true"><label>Leave this empty<input name="website" tabindex="-1" autocomplete="off" /></label></p>
+
+  <div class="row">
+    <label class="field">First name<input name="firstName" autocomplete="given-name" maxlength="80" required /></label>
+    <label class="field">Last name<input name="lastName" autocomplete="family-name" maxlength="80" required /></label>
+  </div>
+  <div class="row">
+    <label class="field">Phone<input name="phone" type="tel" autocomplete="tel" maxlength="30" required /></label>
+    <label class="field">Email<input name="email" type="email" autocomplete="email" maxlength="254" required /></label>
+  </div>
+  <label class="field">Town you live in<input name="town" autocomplete="address-level2" maxlength="80" required /></label>
+
+  <fieldset data-field="days">
+    <legend>Days you can work</legend>
+    <div class="pills">{options.days.map((v) => <label><input type="checkbox" name="days" value={v} /><span>{v}</span></label>)}</div>
+  </fieldset>
+  <fieldset data-field="times">
+    <legend>Times you can work</legend>
+    <div class="pills">{options.times.map((v) => <label><input type="checkbox" name="times" value={v} /><span>{v}</span></label>)}</div>
+  </fieldset>
+
+  <label class="field">Cleaning experience
+    <select name="experience" required>
+      <option value="">Choose one</option>
+      {options.experience.map((v) => <option>{v}</option>)}
+    </select>
+  </label>
+  <label class="field">How would you get to jobs?
+    <select name="transportation" required>
+      <option value="">Choose one</option>
+      {options.transportation.map((v) => <option>{v}</option>)}
+    </select>
+  </label>
+  <label class="field">Anything you’d like us to know <i>(optional)</i><textarea name="about" maxlength="2000"></textarea></label>
+  <label class="field">Résumé <i>(optional)</i>
+    <input name="resume" type="file" accept=".pdf,.doc,.docx" aria-describedby="resume-hint" />
+  </label>
+  <p class="hint" id="resume-hint">PDF or Word, up to 5 MB. Please leave out your birth date and school dates.</p>
+
+  <button class="button primary" type="submit">Send application</button>
+  <p class="status" role="alert" hidden></p>
+  <p class="hint privacy">We use your answers only to consider you for work at {site.name}. To ask for a change to the application or interview because of a disability, or to have your details deleted, email <a href={`mailto:${site.email}`}>{site.email}</a>.</p>
+</form>
+
+<style>
+  i { margin-left: 5px; font-size: 0.875rem; font-style: normal; opacity: 0.7; }
+  .hint { margin: -8px 0 28px; }
+  button { min-width: 200px; }
+  .status, form :global(.problem) { color: #a3261b; }
+  .status { margin: 16px 0 0; }
+  .privacy { margin: 24px 0 0; }
+  form :global(.problem) { display: block; margin-top: 6px; font-size: 0.875rem; }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLFormElement>('form[data-application]').forEach((form) => {
+    const button = form.querySelector('button')!;
+    const status = form.querySelector<HTMLElement>('.status')!;
+    const idle = button.textContent;
+
+    const showErrors = (errors: Record<string, string>) => {
+      form.querySelectorAll('.problem').forEach((e) => e.remove());
+      form.querySelectorAll('[aria-invalid]').forEach((e) => {
+        e.removeAttribute('aria-invalid');
+        if (e.getAttribute('aria-describedby')?.startsWith('error-')) e.removeAttribute('aria-describedby');
+      });
+      let first: HTMLElement | null = null;
+      for (const [name, message] of Object.entries(errors)) {
+        const input = form.querySelector<HTMLElement>(`[name="${name}"]:not([type=hidden])`);
+        if (!input) continue;
+        const note: any = Object.assign(document.createElement('span'), { className: 'problem', id: `error-${name}`, textContent: message });
+        (input.closest('[data-field]') ?? input.closest('label'))!.append(note);
+        input.setAttribute('aria-invalid', 'true');
+        input.setAttribute('aria-describedby', note.id);
+        first ??= input;
+      }
+      first?.focus();
+    };
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      status.hidden = true;
+      const data = new FormData(form);
+      const missing: Record<string, string> = {};
+      if (!data.has('days')) missing.days = 'Please choose at least one day.';
+      if (!data.has('times')) missing.times = 'Please choose at least one time of day.';
+      showErrors(missing);
+      if (Object.keys(missing).length) return;
+
+      button.disabled = true;
+      button.textContent = 'Sending…';
+      try {
+        const res = await fetch(form.action, { method: 'POST', body: data, headers: { accept: 'application/json' } });
+        if (res.ok) {
+          location.href = '/careers/thanks';
+          return;
+        }
+        const { errors = {} } = await res.json<{ errors?: Record<string, string> }>();
+        showErrors(errors);
+        status.textContent = res.status === 429 ? 'Too many tries. Please wait an hour, then try again.' : errors.job ?? (Object.keys(errors).length ? 'Please fix the answers marked above, then send again.' : 'Your application was not sent. Please try again.');
+      } catch {
+        status.textContent = 'Your application was not sent. Check your connection and try again, or call us at ' + form.dataset.phone + '.';
+      }
+      status.hidden = false;
+      button.disabled = false;
+      button.textContent = idle;
+    });
+  });
+</script>

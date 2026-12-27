@@ -1,0 +1,105 @@
+---
+import { env } from 'cloudflare:workers';
+import Admin from '../../../layouts/Admin.astro';
+import { fullDate } from '../../../lib/hiring/dates';
+import { jobTitle } from '../../../lib/hiring/emails';
+import { interviewQuestions } from '../../../lib/hiring/interview';
+import { addNote, deleteApplication, getApplication, moveTo, stages } from '../../../lib/hiring/store';
+import { deleteFile } from '../../../lib/server/files';
+export const prerender = false;
+
+const id = Astro.params.id!;
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const action = form.get('action');
+  if (action === 'delete') {
+    if (form.get('sure')) {
+      const resume = await deleteApplication(env.DB, id);
+      if (resume) await deleteFile(env.FILES, resume);
+      return Astro.redirect('/admin/hiring', 303);
+    }
+  } else if (action === 'stage') await moveTo(env.DB, id, String(form.get('stage')));
+  else if (action === 'note' && (await getApplication(env.DB, id))) await addNote(env.DB, id, String(form.get('note') ?? ''));
+  return Astro.redirect(Astro.url.pathname, 303);
+}
+const a = await getApplication(env.DB, id);
+if (!a) Astro.response.status = 404;
+---
+{a ? (
+  <Admin title={`${a.firstName} ${a.lastName}`}>
+    <p><a href="/admin/hiring">All applicants</a></p>
+    <div class="columns">
+      <section>
+        <p class="contact">
+          <a class="button primary" href={`tel:${a.phone.replace(/[^\d+]/g, '')}`}>Call {a.phone}</a>
+          <a class="button" href={`mailto:${a.email}`}>Email</a>
+        </p>
+        <dl>
+          <dt>Job</dt><dd>{jobTitle(a.job)}</dd>
+          <dt>Applied</dt><dd>{fullDate(a.createdAt)}</dd>
+          <dt>Email</dt><dd>{a.email}</dd>
+          <dt>Town</dt><dd>{a.town}</dd>
+          <dt>Days</dt><dd>{a.days.join(', ')}</dd>
+          <dt>Times</dt><dd>{a.times.join(', ')}</dd>
+          <dt>Experience</dt><dd>{a.experience}</dd>
+          <dt>Getting to jobs</dt><dd>{a.transportation}</dd>
+          {a.about && <><dt>In their words</dt><dd class="words">{a.about}</dd></>}
+          {a.resumeKey && <><dt>Résumé</dt><dd><a href={`/admin/hiring/${a.id}/resume`}>Download {a.resumeName}</a></dd></>}
+        </dl>
+        <details>
+          <summary>Interview questions</summary>
+          <p>Ask everyone the same six, and score each answer from 1 to 5. Suggested bar: 22 out of 30, with at least 4 on each of the first two.</p>
+          <ol>{interviewQuestions.map((q) => <li>{q.ask}<span class="hint">Strong answer: {q.strong}</span></li>)}</ol>
+          <p>Don’t ask about age, school dates, health, pregnancy, family plans, religion or national origin. Past pay and criminal history wait until after an offer.</p>
+        </details>
+      </section>
+      <section>
+        <form class="form" method="post">
+          <input type="hidden" name="action" value="stage" />
+          <label class="field">Stage<select name="stage">{stages.map((s) => <option selected={s === a.stage}>{s}</option>)}</select></label>
+          <button class="button">Save stage</button>
+        </form>
+        <form class="form" method="post">
+          <input type="hidden" name="action" value="note" />
+          <label class="field">Add a note<textarea name="note" maxlength="4000" required></textarea>
+            <span class="hint">Keep notes about the job. The applicant could ask to see them.</span></label>
+          <button class="button">Save note</button>
+        </form>
+        <h2>History</h2>
+        <ul class="history">
+          {a.history.map((n) => <li><span class="hint">{fullDate(n.createdAt)}</span>{n.text}</li>)}
+          <li><span class="hint">{fullDate(a.createdAt)}</span>Applied on the website</li>
+        </ul>
+        <details>
+          <summary>Delete this applicant</summary>
+          <form class="form" method="post">
+            <input type="hidden" name="action" value="delete" />
+            <p>This removes their answers, résumé, notes and the site’s copies of emails about them. It can’t be undone.</p>
+            <p><label><input type="checkbox" name="sure" value="yes" required /> Yes, delete {a.firstName} {a.lastName}</label></p>
+            <button class="button">Delete</button>
+          </form>
+        </details>
+      </section>
+    </div>
+  </Admin>
+) : (
+  <Admin title="Applicant not found"><p><a href="/admin/hiring">All applicants</a></p></Admin>
+)}
+
+<style>
+  .columns { display: grid; gap: 40px 56px; margin-top: 24px; }
+  @media (min-width: 860px) { .columns { grid-template-columns: 3fr 2fr; } }
+  section { min-width: 0; }
+  .contact { display: flex; flex-wrap: wrap; gap: 12px; }
+  dl { display: grid; grid-template-columns: 8em minmax(0, 1fr); gap: 10px 16px; margin: 28px 0; }
+  dd { margin: 0; overflow-wrap: anywhere; }
+  .words { white-space: pre-line; }
+  form { margin-bottom: 36px; }
+  h2 { font-size: 1.25rem; }
+  .hint { display: block; font-size: 0.875rem; color: #55524e; }
+  .history { margin: 12px 0 28px; padding: 0; list-style: none; }
+  .history li { padding: 10px 0; border-bottom: 1px solid #ddd8d0; white-space: pre-line; overflow-wrap: anywhere; }
+  details { padding: 14px 0; border-block: 1px solid #000; }
+  summary { cursor: pointer; }
+  details li { margin-bottom: 10px; }
+</style>

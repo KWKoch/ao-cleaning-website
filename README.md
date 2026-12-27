@@ -22,6 +22,13 @@ npm run build
 
 House cleaning, move-outs and listing cleans are booked at a fixed price. Construction and commercial show a range and book a walkthrough, and so does any job too long for one day. Repeat visits are added once the owner approves the first one.
 
+## Hiring
+
+- **Jobs:** `src/data/jobs.ts` holds each job's pay, hours, towns and duties. They are placeholders until the owner agrees them. Then set `confirmed: true`, which removes the draft note, lets search engines list the page and adds Google's job markup. Set `open: false` to take a job down.
+- **Applications:** the form on `/careers/<job>` posts to `/api/applications`. It saves the answers, stores the optional résumé privately, and emails the owner and the applicant.
+- **Applicant board:** `/admin/hiring`, behind the owner sign-in.
+- Don't add questions about age, birth or school dates, criminal history or past pay. Oregon [limits when employers can ask](https://oregon.gov/boli/workers/Pages/hiring-discrimination.aspx).
+
 ## Shared pieces
 
 - `src/middleware.ts`: only the signed-in owner gets anything under `/admin`.

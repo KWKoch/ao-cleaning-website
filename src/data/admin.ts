@@ -2,6 +2,6 @@
 export const adminNav = [
   { label: 'Bookings', href: '/admin' },
   { label: 'Messages', href: '/admin/messages' },
-  // The hiring portal adds { label: 'Applicants', href: '/admin/hiring' } here.
+  { label: 'Applicants', href: '/admin/hiring' },
   { label: 'Prices and hours', href: '/admin/settings' },
 ];

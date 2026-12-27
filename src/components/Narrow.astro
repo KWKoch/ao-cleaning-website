@@ -1,0 +1,11 @@
+---
+// A readable single column for text-heavy pages.
+---
+<div class="narrow"><slot /></div>
+<style>
+  .narrow { max-width: 760px; margin: 0 auto; padding: 48px var(--gutter); }
+  .narrow :global(h2) { margin: 48px 0 16px; }
+  .narrow :global(h1 + p) { margin-top: 20px; }
+  .narrow :global(li) { margin-bottom: 8px; }
+  .narrow :global(ul), .narrow :global(ol) { padding-left: 1.2em; }
+</style>
