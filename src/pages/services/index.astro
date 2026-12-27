@@ -1,0 +1,53 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import Grid from '../../components/Grid.astro';
+import Block from '../../components/Block.astro';
+import { services, servicePath } from '../../data/services';
+---
+<Base
+  title="Cleaning Services in Salem, OR | AO Cleaning Company"
+  description="House, commercial, construction, move-out and real estate listing cleaning in Salem, Oregon and the surrounding areas. See what each service covers."
+>
+  <section>
+    <Grid m={7} d={8}>
+      <Block m="2 / 2 / 4 / 10" d="2 / 2 / 5 / 15" class="middle"><h1>Our Services</h1></Block>
+      <Block m="4 / 2 / 8 / 10" d="5 / 10 / 8 / 20">Our expert cleaning team provides thorough and reliable services tailored to meet your individual needs. With a focus on attention to detail, we ensure a spotless and refreshing environment for your space.</Block>
+    </Grid>
+  </section>
+  <ul class="list">
+    {services.map((s) => (
+      <li>
+        <a href={servicePath(s.slug)}>
+          <Image src={s.image} alt={s.alt} widths={[400, 700, 1100, 1500]} sizes="(min-width: 768px) 46vw, 88vw" style={`object-position:${s.focus}`} />
+          <h2>{s.title}</h2>
+        </a>
+        <p class="small-text">{s.summary}</p>
+      </li>
+    ))}
+  </ul>
+</Base>
+
+<style>
+  .list {
+    display: grid;
+    gap: 44px 11px;
+    max-width: calc(var(--max) + 2 * var(--gutter));
+    margin: 0 auto;
+    padding: 24px var(--gutter) 60px;
+    list-style: none;
+  }
+  .list :global(img) { height: auto; aspect-ratio: 4 / 5; }
+  a { text-decoration: none; }
+  h2 { margin-top: 14px; font: 400 calc(0.4 * var(--step) + 1rem) / 1.5 'Pontano Sans', sans-serif; letter-spacing: 0; }
+  a:hover h2 { text-decoration: underline; text-underline-offset: 4px; }
+  p { margin-top: 5px; }
+  @media (min-width: 768px) {
+    /* Three across, then two. */
+    .list { grid-template-columns: repeat(6, 1fr); }
+    li { grid-column: span 2; }
+    li:nth-child(n + 4) { grid-column: span 3; }
+    li:nth-child(n + 4) :global(img) { aspect-ratio: 3 / 2; }
+    p { padding-right: 17%; }
+  }
+</style>
