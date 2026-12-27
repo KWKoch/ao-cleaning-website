@@ -5,11 +5,12 @@ import Grid from '../components/Grid.astro';
 import Block from '../components/Block.astro';
 import ContactForm from '../components/ContactForm.astro';
 import { homeServices } from '../data/site';
+import { servicePath } from '../data/services';
 import livingRoom from '../assets/living-room.webp';
 ---
 <Base
-  title="AO Cleaning Company | Professional Cleaning in Salem, OR"
-  description="Professional cleaning services in Salem, OR specializing in move outs, construction, real estate, and commercial spaces with non-toxic solutions."
+  title="House & Commercial Cleaning in Salem, OR | AO Cleaning Company"
+  description="Family-founded cleaning company in Salem, Oregon. House, move-out, construction, real estate and commercial cleaning with non-toxic products and a guarantee."
 >
   <section class="hero">
     <Grid m={21} d={28}>
@@ -18,7 +19,8 @@ import livingRoom from '../assets/living-room.webp';
           alt="Bright, modern living room with white walls, high vaulted ceiling with recessed lighting, wood floor, and minimal decor. Features a white sofa, two white armchairs, a black coffee table, and various potted plants." />
       </Block>
       <Block m="6 / 1 / 8 / 11" d="7 / 5 / 10 / 23" class="over middle"><h1>We don’t cut corners</h1></Block>
-      <Block m="8 / 1 / 10 / 9" d="9 / 5 / 13 / 23" class="over middle"><h2>— we clean them.</h2></Block>
+      <Block m="8 / 1 / 10 / 9" d="9 / 5 / 13 / 23" class="over middle"><p class="as-h2">— we clean them.</p></Block>
+      <Block m="10 / 1 / 13 / 10" d="12 / 5 / 15 / 23" class="over"><p class="tagline">House, commercial and construction cleaning in Salem, Oregon</p></Block>
     </Grid>
   </section>
 
@@ -34,12 +36,12 @@ import livingRoom from '../assets/living-room.webp';
 
   <section>
     <Grid m={17} d={16}>
-      <Block m="2 / 2 / 5 / 10" d="4 / 3 / 7 / 14" class="middle-m"><h1>Our Services</h1></Block>
+      <Block m="2 / 2 / 5 / 10" d="4 / 3 / 7 / 14" class="middle-m"><h2 class="as-h1">Our Services</h2></Block>
       <Block m="6 / 2 / 17 / 10" d="4 / 14 / 17 / 26" class="services">
         {homeServices.map((s, i) => (
           <details name="services" open={i === 0}>
             <summary><h3>{s.title}</h3></summary>
-            <p class="small-text">{s.text}</p>
+            <p class="small-text">{s.text} <a href={servicePath(s.slug)}>More about {s.slug.replaceAll('-', ' ')}</a></p>
           </details>
         ))}
       </Block>
@@ -48,7 +50,7 @@ import livingRoom from '../assets/living-room.webp';
 
   <section class="cream">
     <Grid m={28} d={21}>
-      <Block m="3 / 2 / 6 / 10" d="2 / 6 / 5 / 22" class="center"><h1>Contact Us</h1></Block>
+      <Block m="3 / 2 / 6 / 10" d="2 / 6 / 5 / 22" class="center"><h2 class="as-h1">Contact Us</h2></Block>
       <Block m="6 / 2 / 9 / 10" d="5 / 10 / 6 / 19">If you’re interested in collaborating, please provide your information, and we will contact you soon. We look forward to connecting with you!</Block>
       <Block m="10 / 2 / 27 / 10" d="7 / 8 / 21 / 20"><ContactForm /></Block>
     </Grid>
@@ -67,6 +69,7 @@ import livingRoom from '../assets/living-room.webp';
   @media (min-width: 768px) {
     .hero h1 { font-size: min(6.47vw, 105px); }
   }
+  .hero .tagline { padding: 6px 0 0 2px; font-size: calc(0.5 * var(--step) + 1rem); text-shadow: 0 0 10px rgb(0 0 0 / 0.65), 0 0 3px rgb(0 0 0 / 0.5); }
   /* Keep the heading clear of the paragraph beside it on tablets. */
   @media (min-width: 768px) and (max-width: 1100px) {
     .intro :global(.founded) { padding-right: 12%; }
