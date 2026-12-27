@@ -1,0 +1,4 @@
+# Copy to .dev.vars for local work. Never commit the copy.
+OWNER_PASSWORD=change-me-locally
+# Leave empty locally: emails are then only written to the log.
+RESEND_API_KEY=

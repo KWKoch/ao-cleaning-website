@@ -1,0 +1,48 @@
+/* Form pieces shared by the booking pages and the owner's pages. */
+.form { line-height: 1.5; }
+.form fieldset { margin: 0 0 28px; padding: 0; border: 0; min-width: 0; }
+.form legend { padding: 0; margin-bottom: 8px; }
+.form label.field { display: block; margin-bottom: 20px; }
+.form .hint { display: block; font-size: 0.875rem; color: #55524e; }
+.form .row { display: flex; flex-wrap: wrap; gap: 0 20px; }
+.form .row > * { flex: 1 1 140px; min-width: 0; }
+.form :is(input:not([type='checkbox'], [type='radio']), select, textarea) {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 0;
+  border: 0;
+  border-bottom: 1px solid #767472;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: 1rem/1.5 'Pontano Sans', sans-serif;
+}
+.form textarea { min-height: 88px; resize: vertical; }
+.form :user-invalid { border-color: #a3261b; }
+.pills { display: flex; flex-wrap: wrap; gap: 12px; }
+.pills label { position: relative; cursor: pointer; }
+.pills input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.pills span { display: block; padding: 8px 14px; border: 1px solid #767472; font-size: 0.9375rem; }
+.pills input:checked + span { background: #000; border-color: #000; color: #fff; }
+.pills input:focus-visible + span { outline: 2px solid #000; outline-offset: 3px; }
+.pills input:disabled + span { opacity: 0.4; }
+.button {
+  display: inline-block;
+  min-height: 44px;
+  padding: 9px 28px;
+  border: 2px solid #000;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.button.primary { background: #000; color: #fff; }
+.button:hover { opacity: 0.75; }
+.button:disabled { opacity: 0.4; cursor: default; }
+.link { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
+.note { padding: 14px 18px; border-left: 3px solid #000; background: var(--cream); }
+.error { padding: 14px 18px; border-left: 3px solid #a3261b; background: #fdf1ef; }
+.trap { position: absolute; left: -9999px; }
