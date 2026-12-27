@@ -10,6 +10,8 @@ if (!service) return new Response(null, { status: 404, statusText: 'Not found' }
 <Base
   title={`${service.title} Prices in Salem, OR — AO Cleaning Company`}
   description={`${service.text} See a rough price right away with AO Cleaning Company in Salem, Oregon.`}
+  estimate={false}
+  bare={Astro.url.searchParams.has('panel')}
 >
   <EstimateForm service={service} />
 </Base>

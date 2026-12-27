@@ -131,7 +131,8 @@ form.addEventListener('submit', async (e) => {
       const res = await fetch('/api/estimate', { method: 'POST', body: data });
       const answer = await res.json() as { url?: string; errors?: Errors };
       if (answer.url) {
-        location.href = answer.url;
+        // In the estimate panel, open it as a full page.
+        window.top!.location.href = answer.url;
         return;
       }
       errors = answer.errors!;

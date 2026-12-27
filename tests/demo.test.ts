@@ -49,6 +49,23 @@ test('a page opened without https moves to https, where booking can run', () => 
   assert.equal(visit('http://localhost:4000/concept/book'), '');
 });
 
+test('a form is held back unless the demo code is there to answer it', () => {
+  const code = page('').match(/<script>(document\.addEventListener\('submit'[\s\S]*?)<\/script>/)?.[1];
+  assert.ok(code);
+  const held = (serviceWorker: unknown) => {
+    let handler = (_: unknown) => {};
+    let stopped = false;
+    const note = { setAttribute() {}, className: '', textContent: '' };
+    const document = { addEventListener: (_: string, h: typeof handler) => { handler = h; }, createElement: () => note };
+    new Function('document', 'navigator', 'setTimeout', code)(document, { serviceWorker }, () => {});
+    handler({ preventDefault() { stopped = true; }, stopImmediatePropagation() {}, target: { querySelector: () => null, appendChild: () => note } });
+    return stopped;
+  };
+  assert.equal(held({ controller: {} }), false);
+  assert.equal(held({ controller: null, addEventListener() {} }), true);
+  assert.equal(held(undefined), true);
+});
+
 let SQL: Awaited<ReturnType<typeof initSqlJs>>;
 let db: ReturnType<typeof openDatabase>;
 beforeEach(async () => {

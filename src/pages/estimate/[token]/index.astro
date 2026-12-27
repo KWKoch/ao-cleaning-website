@@ -23,7 +23,7 @@ const booking = e.booking_id ? await getById(env.DB, e.booking_id) : null;
 const walkthrough = estimate.visit === 'walkthrough';
 const heading = { new: 'Your rough estimate', priced: 'Your price is ready', closed: 'This request is closed' }[e.status];
 ---
-<Base title="Your estimate — AO Cleaning Company" description="Your estimate from AO Cleaning Company.">
+<Base title="Your estimate — AO Cleaning Company" description="Your estimate from AO Cleaning Company." estimate={false}>
   <div class="page">
     <h1>{heading}</h1>
     <p class="price">{e.status === 'new' && e.low === e.high && 'About '}{estimatePrice(e)}</p>

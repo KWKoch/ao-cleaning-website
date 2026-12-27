@@ -16,6 +16,17 @@ const starter = (base: string) =>
 // Service workers need https, and GitHub can forward visitors to plain http.
 const secure = `<script>if(location.protocol==='http:'&&location.hostname!=='localhost')location.replace(location.href.replace('http:','https:'))</script>`;
 
+// Forms work only through the demo's code in the browser. Without it (some
+// private windows block it), hold them back so nothing goes to the host.
+const holdForms = `<script>document.addEventListener('submit',function(e){
+var w=navigator.serviceWorker;if(w&&w.controller)return;
+e.preventDefault();e.stopImmediatePropagation();
+var form=e.target,button=e.submitter,over=false;
+var stop=function(){if(over)return;over=true;var p=form.querySelector('.not-sent')||form.appendChild(document.createElement('p'));p.className='not-sent';p.setAttribute('role','alert');p.textContent='This form can’t be sent from a private window. Please open the page in a normal window, or call us.'};
+if(!w)return stop();
+w.addEventListener('controllerchange',function(){if(!over){over=true;form.requestSubmit(button)}},{once:true});
+setTimeout(stop,8000)},true)</script>`;
+
 export function demoPage(html: string, { origin, base }: DemoAddress): string {
   const page = html
     .replace(/<script type="application\/ld\+json">.*?<\/script>/gs, '')
@@ -23,7 +34,7 @@ export function demoPage(html: string, { origin, base }: DemoAddress): string {
     .replace(/(\s(?:href|src|action|formaction)=")\/(?!\/)/g, `$1${base}/`)
     .replace(/(\ssrcset=")([^"]*)/g, (_, start, list) => start + list.replace(/(^|,\s*)\/(?!\/)/g, `$1${base}/`))
     .replaceAll(`content="${REAL_SITE}/`, `content="${origin}${base}/`)
-    .replace('<head>', '<head><meta name="robots" content="noindex, nofollow">' + secure);
+    .replace('<head>', '<head><meta name="robots" content="noindex, nofollow">' + secure + holdForms);
   return demoScript(demoStyle(page, base), base)
     .replace('</body>', `${starter(base)}</body>`);
 }
@@ -35,6 +46,8 @@ export function demoPage(html: string, { origin, base }: DemoAddress): string {
 export const starting = (base: string) => `<section style="padding:12vh var(--gutter) 24vh;text-align:center">
 <h1 id="page-title">We can’t find that page</h1><p id="page-text">Try <a href="${base}/services">our services</a>, or <a href="${base}/contact">contact us</a>.</p></section>
 <script>
+// Inside the estimate panel, show only the message.
+if (window.top !== window) document.head.insertAdjacentHTML('beforeend', '<style>body > :not(main){display:none!important}</style>');
 if (/^\\/(book|booking|estimate|admin|api|demo-reset)(\\/|$)/.test(location.pathname.slice(${base.length}))) {
   var say = function (title, text) {
     document.getElementById('page-title').textContent = title;
