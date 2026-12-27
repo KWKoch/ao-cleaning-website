@@ -2,6 +2,7 @@
 import { env } from 'cloudflare:workers';
 import Base from '../../layouts/Base.astro';
 import SamplePrices from '../../components/SamplePrices.astro';
+import { showcase } from '../../data/showcase';
 import { site } from '../../data/site';
 import { dollars } from '../../lib/booking/display';
 import { localNow } from '../../lib/booking/schedule';
@@ -138,7 +139,7 @@ const { daysOff: _daysOff, autoApprove: _auto, ...shared } = s;
       <p id="chosen" hidden></p>
       <p class="error" id="problem" role="alert" hidden></p>
       <button class="button primary" type="submit">{priced ? 'Request this time' : 'Request walkthrough'}</button>
-      <p class="hint">{s.autoApprove ? 'You’ll get an email with your booking.' : 'We’ll email you once it’s confirmed.'} Nothing to pay now. You can cancel online up to {s.cancelHours} hours before.</p>
+      <p class="hint">{showcase ? `Next, call us at ${site.phone} to confirm it.` : s.autoApprove ? 'You’ll get an email with your booking.' : 'We’ll email you once it’s confirmed.'} Nothing to pay now. You can cancel online up to {s.cancelHours} hours before.</p>
     </aside>
     <a class="bar" id="bar" href="#summary" hidden>Your price: <strong id="bar-price"></strong></a>
   </form>

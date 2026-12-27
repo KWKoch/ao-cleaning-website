@@ -1,0 +1,9 @@
+---
+// Follows a form in the showcase copy, where nothing is sent.
+import { site } from '../data/site';
+---
+<p class="finish"><slot /> Call <a href={`tel:+1${site.phone.replace(/\D/g, '')}`}>{site.phone}</a> or email <a href={`mailto:${site.email}`}>{site.email}</a>.</p>
+
+<style>
+  .finish { padding: 20px 24px; border-left: 3px solid #000; background: var(--cream); overflow-wrap: anywhere; }
+</style>

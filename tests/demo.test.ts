@@ -22,13 +22,13 @@ test('links, pictures and scripts move under the demo address', () => {
   assert.equal(demoScript('location.href=`/careers/thanks`;fetch("/api/book")', '/concept'), 'location.href=`/concept/careers/thanks`;fetch("/concept/api/book")');
 });
 
-test('every page says it is a concept, stays out of search and claims nothing about the real site', () => {
+test('every page looks like the finished site, stays out of search and never points at the live one', () => {
   const html = page('<meta name="robots" content="noindex"><link rel="canonical" href="https://www.aocleaningco.com/book"><meta property="og:url" content="https://www.aocleaningco.com/book">'
     + '<meta property="og:image" content="https://www.aocleaningco.com/_astro/a.jpg"><script type="application/ld+json">{"@type":"LocalBusiness"}</script>');
   assert.equal(html.match(/name="robots"/g)!.length, 1);
   expect(html).toContain('content="noindex, nofollow"');
-  expect(html).toContain('<title>Concept demo: Book</title>');
-  expect(html).toContain('isn’t AO Cleaning Company’s real website');
+  expect(html).toContain('<title>Book</title>');
+  expect(html).not.toMatch(/concept demo|sample|start over/i);
   expect(html).toContain('content="https://demo.example/concept/_astro/a.jpg"');
   expect(html).not.toContain('www.aocleaningco.com');
   expect(html).not.toContain('ld+json');

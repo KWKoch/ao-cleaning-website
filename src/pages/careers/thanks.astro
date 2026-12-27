@@ -1,12 +1,19 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Narrow from '../../components/Narrow.astro';
+import CallToFinish from '../../components/CallToFinish.astro';
+import { showcase } from '../../data/showcase';
 import { site } from '../../data/site';
 ---
-<Base title="Application sent — AO Cleaning Company" description="We have your application." noindex>
+<Base title={`${showcase ? 'Apply by phone or email' : 'Application sent'} — AO Cleaning Company`} description={showcase ? 'Call or email us to apply.' : 'We have your application.'} noindex>
   <Narrow>
+    {showcase ? <>
+      <h1>One last step</h1>
+      <CallToFinish>Your application hasn’t reached us yet. Please get in touch to apply.</CallToFinish>
+    </> : <>
     <h1>Thank you. We have your application.</h1>
     <p>Next, we read it and contact you about a short phone call. If your number or email changes, tell us at <a href={`mailto:${site.email}`}>{site.email}</a> or <a href={`tel:+1${site.phone.replace(/\D/g, '')}`}>{site.phone}</a>.</p>
+    </>}
     <p><a href="/">Back to the home page</a></p>
   </Narrow>
 </Base>

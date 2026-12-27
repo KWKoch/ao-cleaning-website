@@ -1,3 +1,5 @@
+import { showcase } from '../../data/showcase';
+
 export type Frequency = 'once' | 'weekly' | 'biweekly' | 'monthly';
 export type ExtraKey = 'oven' | 'fridge' | 'windows' | 'pets';
 export interface OpenHours { open: number; close: number }
@@ -40,7 +42,7 @@ const day: OpenHours = { open: 8 * 60, close: 17 * 60 };
  * this list; there is no need to edit this file.
  */
 export const defaultSettings: Settings = {
-  confirmed: false,
+  confirmed: showcase,
   hourlyRate: 50,
   minimum: 150,
   minimumHours: 3,

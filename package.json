@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "demo": "astro build && node demo/build.ts",
+    "demo": "PUBLIC_SHOWCASE=true astro build && node demo/build.ts",
     "preview": "astro preview",
     "check": "astro check",
     "test": "vitest run",

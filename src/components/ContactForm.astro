@@ -1,4 +1,5 @@
 ---
+import { showcase } from '../data/showcase';
 import { interests, site } from '../data/site';
 import { TRAP_FIELD } from '../lib/server/limits';
 interface Props { submitLabel?: string }
@@ -23,7 +24,9 @@ const { submitLabel = 'Send' } = Astro.props;
   </fieldset>
   <div class="trap" aria-hidden="true"><label>Leave this empty<input name={TRAP_FIELD} tabindex="-1" autocomplete="off" /></label></div>
   <button type="submit">{submitLabel}</button>
-  <p role="status" data-phone={site.phone}></p>
+  <p role="status" data-phone={site.phone} data-done={showcase
+    ? `Your message hasn’t reached us yet. Please call ${site.phone} or email ${site.email}.`
+    : 'Thank you. We got your message and will be in touch shortly.'}></p>
 </form>
 
 <style>
@@ -71,6 +74,7 @@ const { submitLabel = 'Send' } = Astro.props;
 </style>
 
 <script>
+  import { showcase } from '../data/showcase';
   document.querySelectorAll<HTMLFormElement>('form[data-contact]').forEach((form) => {
     const button = form.querySelector('button')!;
     const status = form.querySelector<HTMLElement>('[role=status]')!;
@@ -81,8 +85,8 @@ const { submitLabel = 'Send' } = Astro.props;
       try {
         const res = await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' } });
         const { error } = await res.json() as { error?: string };
-        status.textContent = error ?? 'Thank you. We got your message and will be in touch shortly.';
-        if (!error) form.reset();
+        status.textContent = error ?? status.dataset.done!;
+        if (!error && !showcase) form.reset();
       } catch {
         status.textContent = `Your message didn’t go through. Please try again, or call ${status.dataset.phone}.`;
       }
