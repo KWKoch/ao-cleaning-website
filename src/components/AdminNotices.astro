@@ -1,0 +1,9 @@
+---
+import { env } from 'cloudflare:workers';
+import { loadSettings } from '../lib/booking/store';
+const { confirmed } = await loadSettings(env.DB);
+const failed = await env.DB.prepare("SELECT COUNT(*) AS n FROM emails WHERE status = 'failed' AND created_at > datetime('now', '-7 days')").first<number>('n');
+---
+{!confirmed && <p class="note">Customers see “Sample prices” until you <a href="/admin/settings">check your prices</a>.</p>}
+{!env.RESEND_API_KEY && <p class="note">Emails aren’t switched on yet, so neither you nor your customers get any. Check this page for new bookings.</p>}
+{!!failed && <p class="error">{failed} {failed === 1 ? 'email' : 'emails'} couldn’t be sent in the last 7 days. Call those customers, and ask whoever looks after the site to check the email settings.</p>}

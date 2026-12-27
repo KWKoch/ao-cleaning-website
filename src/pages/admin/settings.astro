@@ -1,0 +1,76 @@
+---
+import { env } from 'cloudflare:workers';
+import Admin from '../../layouts/Admin.astro';
+import { parseSettings, settingsFields, toClock, weekdays } from '../../lib/booking/settings-form';
+import { loadSettings, saveSettings } from '../../lib/booking/store';
+export const prerender = false;
+
+const s = await loadSettings(env.DB);
+let error = '';
+let sent: FormData | undefined;
+if (Astro.request.method === 'POST') {
+  sent = await Astro.request.formData();
+  const parsed = parseSettings(sent, s);
+  if (parsed.ok) {
+    await saveSettings(env.DB, parsed.value);
+    return Astro.redirect('/admin/settings?saved', 303);
+  }
+  error = parsed.error;
+}
+// After an error, show what was typed instead of what is saved.
+const value = (name: string, saved: string | number) => (sent ? String(sent.get(name) ?? '') : saved);
+const ticked = (name: string, saved: boolean) => (sent ? sent.has(name) : saved);
+const number = (n: number, step: number) => (step === 0.01 ? n.toFixed(2) : n);
+---
+<Admin title="Prices and hours">
+  {error && <p class="error" role="alert">{error} Nothing was saved.</p>}
+  {!error && Astro.url.searchParams.has('saved') && <p class="note" role="status">Saved. The website shows the changes now. Bookings already made keep their price.</p>}
+  {!s.confirmed && <p class="note">These numbers are starting guesses, not your real prices. Change any that are wrong, tick “These are my real prices” at the bottom, and save.</p>}
+
+  <form class="form" method="post">
+    {settingsFields.map((group) => (
+      <fieldset>
+        <legend>{group.title}</legend>
+        {group.hint && <p class="hint">{group.hint}</p>}
+        <div class="grid2">
+          {group.fields.map((x) => (
+            <label class="field">
+              {x.label}{x.unit && ` (${x.unit})`}
+              <input type="number" name={x.name} min={x.min} max={x.max} step={x.step} value={value(x.name, number(x.get(s), x.step))} required />
+            </label>
+          ))}
+        </div>
+      </fieldset>
+    ))}
+
+    <fieldset>
+      <legend>Working hours</legend>
+      {weekdays.map((day, i) => (
+        <div class="day">
+          <label><input type="checkbox" name={`open${i}`} checked={ticked(`open${i}`, !!s.hours[i])} /> {day}</label>
+          <input type="time" name={`from${i}`} aria-label={`${day}, from`} value={value(`from${i}`, toClock(s.hours[i]?.open ?? 480))} />
+          <span>to</span>
+          <input type="time" name={`to${i}`} aria-label={`${day}, to`} value={value(`to${i}`, toClock(s.hours[i]?.close ?? 1020))} />
+        </div>
+      ))}
+    </fieldset>
+
+    <div class="grid2">
+      <label class="field">Days off<span class="hint">One on each line, like 2027-07-04. Jobs already booked stay booked.</span><textarea name="daysOff">{value('daysOff', s.daysOff.join('\n'))}</textarea></label>
+      <label class="field">Towns you serve<span class="hint">One on each line. Customers elsewhere can still ask.</span><textarea name="towns">{value('towns', s.towns.join('\n'))}</textarea></label>
+    </div>
+
+    <label class="check"><input type="checkbox" name="autoApprove" checked={ticked('autoApprove', s.autoApprove)} /> Approve bookings in my towns automatically</label>
+    <label class="check"><input type="checkbox" name="confirmed" checked={ticked('confirmed', s.confirmed)} /> These are my real prices. Stop showing “Sample prices” on the website.</label>
+    <button class="button primary">Save</button>
+  </form>
+</Admin>
+
+<style>
+  form { margin-top: 32px; }
+  legend { font: 400 1.25rem/1.3 'Tenor Sans', serif; }
+  fieldset p.hint { margin: 0 0 14px; }
+  .grid2 { display: grid; gap: 0 32px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); align-items: end; }
+  .day { display: grid; grid-template-columns: 1fr auto auto auto; gap: 12px; align-items: center; max-width: 480px; }
+  .check { display: block; margin-bottom: 14px; }
+</style>
