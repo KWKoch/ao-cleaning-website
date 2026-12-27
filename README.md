@@ -36,6 +36,14 @@ House cleaning, move-outs and listing cleans are booked at a fixed price. Constr
 - `migrations/`: database changes. The site applies new files itself when it starts.
 - `src/pages/`: Home, Services, About and Contact keep the original addresses or redirect to the new ones.
 
+## Logo
+
+The company stamp is drawn at three levels of detail so it stays readable:
+
+- `src/assets/logo/stamp.svg`: the full stamp, for 100 px and up. Used in the footer; `public/logo.png` is the copy search engines read.
+- `src/assets/logo/stamp-small.svg`: ring and letters only, for 40 to 100 px. Used in the headers.
+- `public/favicon.svg` and `.png`, `public/apple-touch-icon.png`: thicker white letters on dark, for browser tabs and phone home screens.
+
 ## Going live
 
 1. `npm run deploy` with a Cloudflare account. It creates the database and file store.

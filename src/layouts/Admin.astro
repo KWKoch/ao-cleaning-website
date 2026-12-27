@@ -5,6 +5,7 @@ import '../styles/global.css';
 import '../styles/forms.css';
 import { adminNav } from '../data/admin';
 import { site } from '../data/site';
+import mark from '../assets/logo/stamp-small.svg';
 // The frame around the owner's private pages. Set export const prerender = false
 // on every page that uses it.
 interface Props { title: string }
@@ -22,11 +23,13 @@ const current = adminNav
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
     <title>{title} | {site.name}</title>
-    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="icon" type="image/png" sizes="96x96" href="/favicon.png" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   </head>
   <body>
     <header>
-      <a class="site-title" href="/">{site.name}</a>
+      <a class="site-title" href="/"><img src={mark.src} alt="" width="48" height="48" />{site.name}</a>
       {signedIn && (
         <nav aria-label="Owner pages">
           {adminNav.map((n) => <a href={n.href} aria-current={n === current ? 'page' : undefined}>{n.label}</a>)}
@@ -42,7 +45,7 @@ const current = adminNav
 </html>
 
 <style>
-  header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 10px 32px; padding: 20px var(--gutter); border-bottom: 1px solid #000; }
+  header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 32px; padding: 20px var(--gutter); border-bottom: 1px solid #000; }
   nav { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 24px; }
   a { text-decoration: none; }
   nav a[aria-current] { box-shadow: 0 1px; }

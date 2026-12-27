@@ -1,9 +1,10 @@
 ---
 import { nav, site } from '../data/site';
+import mark from '../assets/logo/stamp-small.svg';
 const path = Astro.url.pathname.replace(/(\.html|\/)$/, '');
 ---
 <header id="header">
-  <a class="site-title" href="/">{site.name}</a>
+  <a class="site-title" href="/"><img src={mark.src} alt="" width="48" height="48" />{site.name}</a>
   <button type="button" aria-expanded="false" aria-controls="nav" aria-label="Open Menu"><span></span><span></span></button>
   <nav id="nav">
     {nav.map((n) => <a href={n.href} aria-current={path === n.href ? 'page' : path.startsWith(`${n.href}/`) ? 'true' : undefined}>{n.label}</a>)}
