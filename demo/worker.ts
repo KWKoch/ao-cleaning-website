@@ -80,6 +80,9 @@ let queue: Promise<unknown> = Promise.resolve();
 
 async function answer(request: Request, path: string, body: ArrayBuffer | null): Promise<Response> {
   const to = (place: string) => new Response(null, { status: 303, headers: { Location: `${origin}${base}${place}` } });
+  // The site's addresses have no slash at the end, but people type one.
+  const [page, search = ''] = path.split(/(?=\?)/);
+  if (page.endsWith('/')) return to(page.replace(/\/+$/, '') + search);
   await (ready ??= start().catch((e) => { ready = undefined; throw e; }));
   if (path === '/demo-reset') {
     await startOver();
