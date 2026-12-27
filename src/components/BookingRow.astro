@@ -1,5 +1,5 @@
 ---
-import { priceText, statusLabels } from '../lib/booking/display';
+import { shortPrice, statusLabels } from '../lib/booking/display';
 import { formatDate, formatTime } from '../lib/booking/schedule';
 import { findService } from '../lib/booking/services';
 import type { Booking } from '../lib/booking/store';
@@ -11,7 +11,7 @@ const { booking: b, showDate, showStatus } = Astro.props;
     <span class="when">{showDate && `${formatDate(b.date, 'short')}, `}{formatTime(b.start_min)} to {formatTime(b.end_min)}</span>
     <span>{findService(b.service)!.title}{b.visit === 'walkthrough' && ' walkthrough'}{showStatus && ` (${statusLabels[b.status].toLowerCase()})`}</span>
     <span>{b.name}, {b.town}</span>
-    <span>{priceText(b).split(',')[0]}</span>
+    <span>{shortPrice(b)}</span>
   </a>
 </li>
 

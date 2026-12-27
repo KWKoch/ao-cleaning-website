@@ -130,7 +130,7 @@ const { daysOff: _daysOff, autoApprove: _auto, ...shared } = s;
       </section>
     </div>
 
-    <aside aria-label="Your price">
+    <aside id="summary" aria-label="Your price">
       <div aria-live="polite">
         <p class="price" id="price">{priced ? `From ${dollars(s.minimum)}` : 'See your price range'}</p>
         <p id="price-note">Enter the square feet to see your price.</p>
@@ -140,6 +140,7 @@ const { daysOff: _daysOff, autoApprove: _auto, ...shared } = s;
       <button class="button primary" type="submit">{priced ? 'Request this time' : 'Request walkthrough'}</button>
       <p class="hint">{s.autoApprove ? 'You’ll get an email with your booking.' : 'We’ll email you once it’s confirmed.'} Nothing to pay now. You can cancel online up to {s.cancelHours} hours before.</p>
     </aside>
+    <a class="bar" id="bar" href="#summary" hidden>Your price: <strong id="bar-price"></strong></a>
   </form>
 </Base>
 
@@ -166,9 +167,12 @@ const { daysOff: _daysOff, autoApprove: _auto, ...shared } = s;
   .days :global(button[aria-pressed='true']) { background: #000; color: #fff; }
   aside { padding: 24px; background: var(--cream); }
   aside .price { margin: 0; font: 400 2.25rem/1.15 'Tenor Sans', serif; }
-  aside .button { width: 100%; }
+  aside .button { width: 100%; margin-top: 18px; }
+  /* On phones the price box is below the form, so keep the price in view. */
+  .bar { position: sticky; bottom: 0; display: block; padding: 12px 24px; border-top: 1px solid #000; background: #fff; text-decoration: none; }
   aside .hint { margin-top: 12px; }
   @media (min-width: 960px) {
+    .bar { display: none; }
     .page { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 0 64px; align-items: start; }
     header { grid-column: 1 / -1; }
     aside { position: sticky; top: 24px; }

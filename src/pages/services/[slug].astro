@@ -1,0 +1,106 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import { services, servicePath, bookingHref, type Service } from '../../data/services';
+import { businessId, site } from '../../data/site';
+
+export const getStaticPaths = () => services.map((service) => ({ params: { slug: service.slug }, props: { service } }));
+interface Props { service: Service }
+const { service: s } = Astro.props;
+const abs = (path: string) => new URL(path, Astro.site).href;
+
+const faqs = [
+  s.faq,
+  { q: 'What products do you use?', a: 'Non-toxic, environmentally responsible products that are both safe and highly effective.' },
+  { q: 'Where do you work?', a: 'We are based in Salem, Oregon, and serve the surrounding areas. If you are not sure we reach you, just ask.' },
+];
+const schema = [
+  {
+    '@type': 'Service',
+    name: s.heading,
+    serviceType: s.metaTitle.replace(' in Salem, OR', ''),
+    description: s.description,
+    url: abs(servicePath(s.slug)),
+    provider: { '@id': businessId },
+    areaServed: { '@type': 'City', name: 'Salem, Oregon' },
+  },
+  {
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Services', item: abs('/services') },
+      { '@type': 'ListItem', position: 2, name: s.title, item: abs(servicePath(s.slug)) },
+    ],
+  },
+];
+---
+<Base title={`${s.metaTitle} | ${site.name}`} description={s.description} image={s.image} schema={schema}>
+  <section class="top wrap">
+    <div>
+      <p class="small-text"><a href="/services">All services</a></p>
+      <h1>{s.heading}</h1>
+      {s.intro.map((p) => <p>{p}</p>)}
+      <a class="button" href={bookingHref(s.slug)}>Get a quote</a>
+    </div>
+    <Image src={s.image} alt={s.alt} widths={[400, 700, 1100, 1500]} sizes="(min-width: 768px) 46vw, 88vw" style={`object-position:${s.focus}`} loading="eager" fetchpriority="high" />
+  </section>
+
+  <section class="cream">
+    <div class="wrap two">
+      <div>
+        <h2>{s.points.title}</h2>
+        <ul>{s.points.items.map((i) => <li>{i}</li>)}</ul>
+      </div>
+      <div>
+        <h2>Why AO Cleaning Company</h2>
+        <ul>
+          <li>Founded by five sisters</li>
+          <li>Non-toxic products</li>
+          <li>Every service backed by our satisfaction guarantee</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap two">
+    <h2>Common questions</h2>
+    <dl>
+      {faqs.map((f) => <><dt>{f.q}</dt><dd>{f.a}</dd></>)}
+    </dl>
+  </section>
+
+  <section class="wrap other">
+    <h2>Other services</h2>
+    <ul>
+      {services.filter((o) => o !== s).map((o) => <li><a href={servicePath(o.slug)}>{o.title}</a></li>)}
+    </ul>
+  </section>
+</Base>
+
+<style>
+  .wrap {
+    max-width: calc(var(--max) + 2 * var(--gutter));
+    margin: 0 auto;
+    padding: 48px var(--gutter);
+  }
+  .top { display: grid; gap: 40px; padding-top: 24px; }
+  .top :global(img) { height: auto; aspect-ratio: 4 / 3; }
+  h1 { margin: 20px 0 28px; }
+  h2 { margin-bottom: 20px; }
+  .button { display: inline-block; margin-top: 16px; padding: 10px 40px; border: 2px solid #000; text-decoration: none; }
+  .button:hover { opacity: 0.7; }
+  ul { margin: 0; padding: 0; list-style: none; }
+  li { padding: 10px 0; border-top: 1px solid #000; }
+  .two { display: grid; gap: 40px; }
+  dl { margin: 0; }
+  dt { font-family: 'Tenor Sans', serif; font-size: 1.125rem; }
+  dd { margin: 6px 0 24px; max-width: 60ch; }
+  .other ul { display: flex; flex-wrap: wrap; gap: 8px 32px; }
+  .other li { padding: 0; border: 0; }
+  @media (min-width: 768px) {
+    .wrap { padding-block: 72px; }
+    .top { grid-template-columns: 1fr 1fr; gap: 6vw; align-items: center; padding-top: 24px; }
+    .top :global(img) { aspect-ratio: 5 / 6; max-height: 720px; }
+    .two { grid-template-columns: 1fr 1fr; gap: 6vw; }
+    .other { padding-top: 0; }
+  }
+</style>

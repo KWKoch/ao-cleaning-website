@@ -22,7 +22,7 @@ const plural = (n: number, word: string) => `${Number(n.toFixed(1))} ${word}${n 
 function priceNote(e: Estimate): string {
   const each = `${dollars(settings.hourlyRate)} per cleaner per hour`;
   if (e.kind === 'none') return 'Rough cleans vary a lot, so we’ll price yours at the walkthrough.';
-  if (e.kind === 'range') return `${form.dataset.service === 'commercial-cleaning' ? 'Per visit. ' : ''}We’ll set the exact price at a ${formatLength(e.minutes)} walkthrough.`;
+  if (e.kind === 'range') return `${form.dataset.service === 'commercial-cleaning' ? 'Per visit. ' : ''}We’ll set the exact price at a walkthrough of about ${formatLength(e.minutes)}.`;
   const parts = [e.atMinimum ? `Our smallest visit. About ${plural(e.cleanerHours, 'cleaner-hour')} of work.` : `${plural(e.cleanerHours, 'cleaner-hour')} at ${each}.`];
   if (e.discount) parts.push(`Includes ${e.discount}% off for repeat visits.`);
   parts.push(e.visit === 'walkthrough'
@@ -61,6 +61,8 @@ function showPrice() {
   if (e) {
     $('price').textContent = e.kind === 'fixed' ? dollars(e.price) : e.kind === 'range' ? `${dollars(e.low)}–${dollars(e.high)}` : 'Priced on site';
     $('price-note').textContent = priceNote(e);
+    $('bar').hidden = false;
+    $('bar-price').textContent = $('price').textContent;
   }
 }
 

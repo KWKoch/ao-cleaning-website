@@ -1,5 +1,6 @@
 /* Form pieces shared by the booking pages and the owner's pages. */
 .form { line-height: 1.5; }
+.form [hidden] { display: none !important; }
 .form fieldset { margin: 0 0 28px; padding: 0; border: 0; min-width: 0; }
 .form legend { padding: 0; margin-bottom: 8px; }
 .form label.field { display: block; margin-bottom: 20px; }
