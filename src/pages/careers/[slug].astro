@@ -1,0 +1,47 @@
+---
+import Base from '../../layouts/Base.astro';
+import Narrow from '../../components/Narrow.astro';
+import DraftNote from '../../components/DraftNote.astro';
+import ApplicationForm from '../../components/ApplicationForm.astro';
+import { openJobs, payRange, type Job } from '../../data/jobs';
+import { jobPosting } from '../../lib/hiring/job-posting';
+export const prerender = true;
+export const getStaticPaths = () => openJobs.map((job) => ({ params: { slug: job.slug }, props: { job } }));
+interface Props { job: Job }
+const { job } = Astro.props;
+const posting = jobPosting(job);
+---
+<Base
+  title={`${job.title} job in ${job.towns[0]}, OR — AO Cleaning Company`}
+  description={`${job.title}, ${payRange(job)}. ${job.summary}`}
+  noindex={!job.confirmed}
+  schema={posting ? [posting] : []}
+>
+  {!job.confirmed && <DraftNote />}
+  <Narrow>
+    <h1>{job.title}</h1>
+    <p>{job.summary}</p>
+    <dl>
+      <dt>Pay</dt><dd>{payRange(job)} while you train, then {job.pay.later}</dd>
+      <dt>Type</dt><dd>{job.employment.label}</dd>
+      <dt>Hours</dt><dd>{job.hours}</dd>
+      <dt>Area</dt><dd>{job.towns.join(' and ')}</dd>
+    </dl>
+    <h2>What you’ll do</h2>
+    <ul>{job.duties.map((d) => <li>{d}</li>)}</ul>
+    <h2>What we look for</h2>
+    <ul>{job.needs.map((d) => <li>{d}</li>)}</ul>
+  </Narrow>
+  <section class="cream" id="apply">
+    <Narrow>
+      <h2>Apply</h2>
+      <ApplicationForm job={job} />
+    </Narrow>
+  </section>
+</Base>
+
+<style>
+  dl { display: grid; grid-template-columns: 5em 1fr; gap: 10px 16px; margin: 32px 0 0; padding: 20px 0; border-block: 1px solid #000; }
+  dd { margin: 0; }
+  #apply h2 { margin: 0 0 24px; }
+</style>

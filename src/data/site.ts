@@ -7,6 +7,7 @@ export const site = {
 export const nav = [
   { label: 'Services', href: '/services-content' },
   { label: 'About', href: '/about' },
+  { label: 'Careers', href: '/careers' },
   { label: 'Contact', href: '/contact' },
 ];
 
