@@ -1,0 +1,76 @@
+import assert from 'node:assert/strict';
+import initSqlJs from 'sql.js';
+import { afterEach, beforeEach, expect, test } from 'vitest';
+import { fileStore, openDatabase } from '../demo/database';
+import { demoPage, demoScript, demoStyle } from '../demo/page';
+import { estimate } from '../src/lib/booking/pricing';
+import { findService } from '../src/lib/booking/services';
+import { defaultSettings as s } from '../src/lib/booking/settings';
+import { confirm, createBooking, visits } from '../src/lib/booking/store';
+import { migrate } from '../src/lib/server/migrate';
+
+const at = { origin: 'https://demo.example', base: '/concept' };
+const page = (head: string, body = '') => demoPage(`<!DOCTYPE html><html><head><title>Book</title>${head}</head><body>${body}</body></html>`, at);
+
+test('links, pictures and scripts move under the demo address', () => {
+  const html = page('<link rel="stylesheet" href="/_astro/a.css">', '<a href="/">Home</a><a href="/book">Book</a><a href="#main">x</a><a href="https://x.example/book">y</a>'
+    + '<img src="/_astro/a.webp" srcset="/_astro/a.webp 640w, /_astro/b.webp 960w"><form action="/api/contact"></form><script type="module">import"/_astro/c.js"</script>');
+  for (const part of ['href="/concept/_astro/a.css"', 'href="/concept/"', 'href="/concept/book"', 'href="#main"', 'href="https://x.example/book"',
+    'src="/concept/_astro/a.webp"', 'srcset="/concept/_astro/a.webp 640w, /concept/_astro/b.webp 960w"', 'action="/concept/api/contact"', 'import"/concept/_astro/c.js"'])
+    expect(html).toContain(part);
+  assert.equal(demoStyle('src:url(/_astro/f.woff2)', '/concept'), 'src:url(/concept/_astro/f.woff2)');
+  assert.equal(demoScript('location.href=`/careers/thanks`;fetch("/api/book")', '/concept'), 'location.href=`/concept/careers/thanks`;fetch("/concept/api/book")');
+});
+
+test('every page says it is a concept, stays out of search and claims nothing about the real site', () => {
+  const html = page('<meta name="robots" content="noindex"><link rel="canonical" href="https://www.aocleaningco.com/book"><meta property="og:url" content="https://www.aocleaningco.com/book">'
+    + '<meta property="og:image" content="https://www.aocleaningco.com/_astro/a.jpg"><script type="application/ld+json">{"@type":"LocalBusiness"}</script>');
+  assert.equal(html.match(/name="robots"/g)!.length, 1);
+  expect(html).toContain('content="noindex, nofollow"');
+  expect(html).toContain('<title>Concept demo: Book</title>');
+  expect(html).toContain('isn’t AO Cleaning Company’s real website');
+  expect(html).toContain('content="https://demo.example/concept/_astro/a.jpg"');
+  expect(html).not.toContain('www.aocleaningco.com');
+  expect(html).not.toContain('ld+json');
+});
+
+let SQL: Awaited<ReturnType<typeof initSqlJs>>;
+let db: ReturnType<typeof openDatabase>;
+beforeEach(async () => {
+  SQL ??= await initSqlJs();
+  db = openDatabase(new SQL.Database());
+  await migrate(db.d1);
+});
+afterEach(() => db.raw.close());
+
+const now = { date: '2027-01-04', minutes: 600 };
+const job = { service: 'house-cleaning', sqft: 1200, frequency: 'weekly' } as const;
+const request = (start: number) => ({
+  service: findService('house-cleaning')!, job, estimate: estimate(s, job), answers: [], date: '2027-01-11', start,
+  name: 'A', email: 'a@example.com', phone: '5035550100', address: '1 Example St', town: 'Salem', notes: '',
+});
+
+test('the browser database runs the real booking code: clashes refused, repeats added', async () => {
+  const booked = await createBooking(db.d1, s, request(480), now);
+  assert.equal(await createBooking(db.d1, s, request(480), now), null);
+  assert.equal(await confirm(db.d1, s, booked!.id, now), true);
+  assert.equal(await confirm(db.d1, s, booked!.id, now), false);
+  assert.ok((await visits(db.d1, booked!.id)).length > 5);
+});
+
+test('a failed batch changes nothing', async () => {
+  const add = () => db.d1.prepare("INSERT INTO settings (key, value) VALUES ('a', '1')");
+  await assert.rejects(db.d1.batch([add(), add()]));
+  assert.equal(await db.d1.prepare('SELECT COUNT(*) AS n FROM settings').first('n'), 0);
+});
+
+test('files survive saving and opening the database again', async () => {
+  await fileStore(() => db.raw).put('r', new Uint8Array([1, 2, 3]).buffer, { metadata: { name: 'cv.pdf' } });
+  const again = new SQL.Database(db.raw.export());
+  const files = fileStore(() => again);
+  const { value, metadata } = await files.getWithMetadata('r', 'arrayBuffer');
+  assert.deepEqual([...new Uint8Array(value as ArrayBuffer)], [1, 2, 3]);
+  assert.deepEqual(metadata, { name: 'cv.pdf' });
+  await files.delete('r');
+  assert.equal((await files.getWithMetadata('r', 'arrayBuffer')).value, null);
+});

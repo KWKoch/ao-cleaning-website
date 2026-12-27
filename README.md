@@ -10,6 +10,23 @@ npm test && npm run check
 npm run build
 ```
 
+## Concept demo
+
+The site is a concept for now, not the live site. The demo is meant for https://kwkoch.github.io/ao-cleaning-website/, and `.github/workflows/demo.yml` publishes it there after every merge to `main`.
+
+GitHub Pages can't run server code, so the demo runs the real server code inside the visitor's browser (a service worker, with SQLite as the database). Booking, the forms and the owner pages all work on made-up customers. Nothing is sent, and what a visitor types is saved only in their own browser. Every page says it's a demo and is marked `noindex`.
+
+```sh
+npm run demo                               # into demo-dist/, for the address above
+npm run demo -- https://example.com/path   # for another address
+```
+
+- `demo/build.ts`: turns the normal build into the demo. `demo/page.ts` adds the banner and fixes links.
+- `demo/worker.ts`: answers bookings, forms and owner pages. `demo/sample.ts` holds the made-up data.
+- `demo/workers.ts`, `demo/database.ts`: stand in for Cloudflare's database and file store.
+
+Nothing under `src/` knows about the demo. The full version below is unchanged.
+
 ## Prices and calendar
 
 **The prices are placeholders until the owner confirms them.** They come from the growth plan's assumptions; the prices for extras are a guess at the time each takes. The owner changes prices, hours, days off and towns at `/admin/settings`. The site says "Sample prices" until she ticks "These are my real prices" there.
@@ -35,6 +52,14 @@ House cleaning, move-outs and listing cleans are booked at a fixed price. Constr
 - `src/lib/server/`: sign-in, email (Resend), private files, form limits and the hourly job (reminders, repeat visits, clearing old records).
 - `migrations/`: database changes. The site applies new files itself when it starts.
 - `src/pages/`: Home, Services, About and Contact keep the original addresses or redirect to the new ones.
+
+## Logo
+
+The company stamp is drawn at three levels of detail so it stays readable:
+
+- `src/assets/logo/stamp.svg`: the full stamp, for 100 px and up. Used in the footer; `public/logo.png` is the copy search engines read.
+- `src/assets/logo/stamp-small.svg`: ring and letters only, for 40 to 100 px. Used in the headers.
+- `public/favicon.svg` and `.png`, `public/apple-touch-icon.png`: thicker white letters on dark, for browser tabs and phone home screens.
 
 ## Going live
 

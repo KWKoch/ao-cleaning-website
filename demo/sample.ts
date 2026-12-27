@@ -1,0 +1,65 @@
+// Made-up customers, messages and applicants, entered through the site's own
+// forms so they look exactly like real ones.
+import { addDays, localNow } from '../src/lib/booking/schedule';
+import { parseJob, priceKey } from '../src/lib/booking/request';
+import { defaultSettings } from '../src/lib/booking/settings';
+
+type Values = Record<string, string | string[] | File>;
+type Send = (path: string, values?: Values) => Promise<Response>;
+
+const customer = (name: string, n: number, address: string, town = 'Salem') =>
+  ({ name, email: `${name.split(' ')[0].toLowerCase()}@example.com`, phone: `(503) 555-01${n}`, address, town });
+
+export function toForm(values: Values): FormData {
+  const form = new FormData();
+  for (const [name, value] of Object.entries(values)) for (const v of [value].flat()) form.append(name, v);
+  return form;
+}
+
+const resume = () => new File(['%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj '
+  + '3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 120]/Contents 4 0 R/Resources<</Font<</F<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>>>>>>>endobj '
+  + '4 0 obj<</Length 50>>stream\nBT /F 14 Tf 20 60 Td (Sample resume for the demo) Tj ET\nendstream endobj\ntrailer<</Root 1 0 R>>'], 'sample-resume.pdf', { type: 'application/pdf' });
+
+/** Fills an empty database. `applicants` returns the applications, oldest first. */
+export async function addSamples(send: Send, applicants: () => Promise<string[]>) {
+  const today = localNow().date;
+  const ok = async (sent: Promise<Response>) => {
+    const res = await sent;
+    if (res.status >= 400) throw new Error(`Sample data refused: ${res.status} ${await res.text()}`);
+    return res;
+  };
+
+  async function book(values: Values, days: number) {
+    const job = parseJob(toForm(values), defaultSettings);
+    if (!job.ok) throw new Error(JSON.stringify(job.errors));
+    const { estimate, until } = job.value;
+    const open = await (await ok(send(`/api/slots?minutes=${estimate.minutes}&until=${until ?? ''}`))).json() as { days: { date: string; starts: number[] }[] };
+    const day = open.days.find((d) => d.date >= addDays(today, days)) ?? open.days[0];
+    await ok(send('/api/book', { ...values, date: day.date, start: String(day.starts[0]), price: priceKey(estimate) }));
+  }
+
+  await book({ service: 'house-cleaning', sqft: '1600', bedrooms: '3', bathrooms: '2', pets: 'dogs', frequency: 'biweekly', extras: 'fridge',
+    ...customer('Dana Sample', 10, '100 Example St'), notes: 'The dog stays in the yard.' }, 2);
+  await book({ service: 'commercial-cleaning', sqft: '3500', space: 'office', restrooms: '2', visits: '3', afterHours: 'yes',
+    ...customer('Lee Sample', 11, '200 Example Ave') }, 3);
+  await book({ service: 'move-out-cleaning', sqft: '1100', bathrooms: '1', contents: 'empty', deadline: addDays(today, 12), keys: 'The property manager will meet you.',
+    ...customer('Robin Sample', 12, '300 Example Rd', 'Keizer') }, 4);
+  await book({ service: 'real-estate-cleaning', sqft: '2100', photoDate: addDays(today, 14), agent: 'Alex Sample, (503) 555-0113', access: 'Lockbox by the front door.',
+    ...customer('Alex Sample', 13, '400 Example Ln') }, 6);
+  for (const id of [1, 2]) await ok(send(`/admin/bookings/${id}`, { action: 'approve' }));
+
+  await ok(send('/api/contact', { first: 'Jamie', last: 'Sample', email: 'jamie@example.com', phone: '(503) 555-0114', interest: 'Commercial',
+    message: 'We have a small studio downtown. Could you clean it twice a week in the evening?' }));
+  await ok(send('/api/contact', { first: 'Chris', last: 'Sample', email: 'chris@example.com', message: 'Do you bring your own supplies?' }));
+
+  const apply = (firstName: string, n: number, more: Values) => ok(send('/api/applications', {
+    job: 'cleaner', firstName, lastName: 'Sample', phone: `50355501${n}`, email: `${firstName.toLowerCase()}@example.com`, town: 'Salem',
+    days: ['Monday', 'Tuesday', 'Thursday'], times: 'Mornings', experience: '1 to 3 years paid', transportation: 'My own vehicle', ...more,
+  }));
+  await apply('Morgan', 15, { about: 'I cleaned vacation rentals for two years.', resume: resume() });
+  await apply('Taylor', 16, { town: 'Keizer', times: ['Mornings', 'Afternoons'], experience: 'Cleaned for family or friends', transportation: 'Bus' });
+  await apply('Casey', 17, { days: ['Friday', 'Saturday'], experience: 'More than 3 years paid', about: 'Looking for weekend work.' });
+  const ids = await applicants();
+  await ok(send(`/admin/hiring/${ids[0]}`, { action: 'stage', stage: 'Phone call' }));
+  await ok(send(`/admin/hiring/${ids[0]}`, { action: 'note', note: 'Friendly on the phone. Can start in two weeks.' }));
+}
