@@ -26,12 +26,12 @@ const store = <T>(use: (s: IDBObjectStore) => IDBRequest): Promise<T> => new Pro
   };
 });
 
-let database: { export(): Uint8Array };
+let database: undefined | { export(): Uint8Array };
 let session = '';
 const save = async () => {
   if (!state.changed) return;
   state.changed = false;
-  await store((s) => s.put({ build: BUILD, data: database.export() }, 'site'));
+  await store((s) => s.put({ build: BUILD, data: database!.export() }, 'site'));
 };
 
 interface Call { method?: string; headers?: HeadersInit; body?: BodyInit | null }
@@ -46,21 +46,30 @@ async function ask(path: string, { method = 'GET', headers, body }: Call = {}): 
   return server.fetch(request, env, { waitUntil() {}, passThroughOnException() {} });
 }
 
-async function start(fresh = false) {
-  const SQL = await initSqlJs({ locateFile: () => `${base}/sqlite.wasm` });
-  const saved = fresh ? undefined : await store<{ build: string; data: Uint8Array } | undefined>((s) => s.get('site'));
-  const mine = saved?.build === BUILD ? saved.data : undefined;
-  const opened = new SQL.Database(mine);
-  database = opened;
-  useDatabase(opened);
-  await ask('/book'); // the first page prepares the tables
+/** Empties every table and puts the made-up customers back. */
+async function startOver() {
+  const tables = (await env.DB.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name <> 'site_migrations'").all<{ name: string }>()).results;
+  await env.DB.batch(tables.map((t) => env.DB.prepare(`DELETE FROM ${t.name}`)));
   session = (await signIn(env.DB, env.OWNER_PASSWORD, env.OWNER_PASSWORD))!;
-  if (!mine) {
-    await addSamples(
-      (path, values) => ask(path, values && { method: 'POST', body: toForm(values) }),
-      async () => (await env.DB.prepare('SELECT id FROM applications ORDER BY created_at, rowid').all<{ id: string }>()).results.map((r) => r.id),
-    );
+  await addSamples(
+    (path, values) => ask(path, values && { method: 'POST', body: toForm(values) }),
+    async () => (await env.DB.prepare('SELECT id FROM applications ORDER BY rowid').all<{ id: string }>()).results.map((r) => r.id),
+  );
+}
+
+async function start() {
+  const saved = await store<{ build: string; data: Uint8Array } | undefined>((s) => s.get('site'));
+  const mine = saved?.build === BUILD ? saved.data : undefined;
+  // The server code prepares its tables once per run, so open only one database.
+  if (!database) {
+    const SQL = await initSqlJs({ locateFile: () => `${base}/sqlite.wasm` });
+    const opened = new SQL.Database(mine);
+    useDatabase(opened);
+    database = opened;
   }
+  await ask('/book'); // the first page prepares the tables
+  if (mine) session = (await signIn(env.DB, env.OWNER_PASSWORD, env.OWNER_PASSWORD))!;
+  else await startOver();
   await save();
 }
 
@@ -69,12 +78,12 @@ let queue: Promise<unknown> = Promise.resolve();
 
 async function answer(request: Request, path: string, body: ArrayBuffer | null): Promise<Response> {
   const to = (place: string) => new Response(null, { status: 303, headers: { Location: `${origin}${base}${place}` } });
+  await (ready ??= start().catch((e) => { ready = undefined; throw e; }));
   if (path === '/demo-reset') {
-    ready = start(true);
-    await ready;
+    await startOver();
+    await save();
     return to('/');
   }
-  await (ready ??= start().catch((e) => { ready = undefined; throw e; }));
   // Each visitor is the owner of their own copy, so there is nothing to sign in to.
   if (path === '/admin/sign-in') return to('/admin');
   if (path === '/admin/sign-out') return to('/');

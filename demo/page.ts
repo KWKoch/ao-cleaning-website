@@ -54,6 +54,7 @@ if (/^\\/(book|booking|admin|api|demo-reset)(\\/|$)/.test(location.pathname.slic
     blocked();
   } else {
     say('Starting the demo…', 'This takes a few seconds the first time.');
+    setTimeout(blocked, 20000);
     navigator.serviceWorker.register('${base}/demo.js').then(function () {
       return navigator.serviceWorker.ready;
     }).then(function () {
