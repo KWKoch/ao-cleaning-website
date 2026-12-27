@@ -1,18 +1,25 @@
 import { estimate, type Estimate, type Job } from './pricing';
 import { addDays, isDate, type Moment } from './schedule';
-import { extraLabels, findService, frequencyLabels, type Field, type Service } from './services';
+import { extraLabels, findService, sizeField, type Field, type Service } from './services';
 import type { Settings } from './settings';
 
 export type Errors = Record<string, string>;
-export interface JobRequest {
+export type Answers = [label: string, value: string][];
+/** A job and its price. */
+export interface Quote {
   service: Service;
   job: Job;
   estimate: Estimate;
-  answers: [label: string, value: string][];
-  /** Last day the visit can happen. */
-  until?: string;
+  answers: Answers;
 }
-export interface BookingRequest extends JobRequest {
+export interface EstimateRequest extends Quote {
+  name: string;
+  /** An email address or a phone number. */
+  contact: string;
+  notes: string;
+  photos: File[];
+}
+export interface BookingRequest extends Quote {
   date: string;
   start: number;
   name: string;
@@ -24,12 +31,16 @@ export interface BookingRequest extends JobRequest {
 }
 type Result<T> = { ok: true; value: T } | { ok: false; errors: Errors };
 
+export const MAX_PHOTOS = 6;
+/** The page shrinks photos to well under this before sending them. */
+export const MAX_PHOTO_BYTES = 4_000_000;
+
 const text = (form: FormData, name: string, max = 200) => String(form.get(name) ?? '').trim().slice(0, max);
 export const isEmail = (s: string) => /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(s) && s.length <= 200;
 export const isPhone = (s: string) => s.replace(/\D/g, '').length >= 10 && s.length <= 40;
 
 function readField(field: Field, value: string): { shown: string } | { error: string } {
-  if (!value) return field.required ? { error: 'Please fill this in.' } : { shown: '' };
+  if (!value) return { error: field.type === 'select' ? 'Pick one.' : 'Please fill this in.' };
   if (field.type === 'number') {
     const n = Number(value);
     if (!Number.isInteger(n) || n < field.min! || n > field.max!) return { error: `Enter a whole number from ${field.min!.toLocaleString('en-US')} to ${field.max!.toLocaleString('en-US')}.` };
@@ -43,51 +54,70 @@ function readField(field: Field, value: string): { shown: string } | { error: st
   return { shown: value };
 }
 
-/** Reads the part of the form about the space, and prices it. */
-export function parseJob(form: FormData, settings: Settings): Result<JobRequest> {
+function readFields(form: FormData, fields: Field[]) {
+  const errors: Errors = {};
+  const answers: Answers = [];
+  for (const field of fields) {
+    const read = readField(field, text(form, field.name));
+    if ('error' in read) errors[field.name] = read.error;
+    else answers.push([field.label, read.shown]);
+  }
+  return { errors, answers };
+}
+
+/** Reads the few answers that set the price, and prices them. */
+export function parseJob(form: FormData, settings: Settings): Result<Quote> {
   const service = findService(text(form, 'service'));
   if (!service) return { ok: false, errors: { service: 'Pick a service.' } };
-  const errors: Errors = {};
-  const answers: JobRequest['answers'] = [];
-  const job: Job = { service: service.slug, sqft: Number(text(form, 'sqft')) };
-  let until: string | undefined;
-
-  for (const field of service.fields) {
-    const value = text(form, field.name);
-    const read = readField(field, value);
-    if ('error' in read) {
-      errors[field.name] = read.error;
-      continue;
-    }
-    if (read.shown) answers.push([field.label, read.shown]);
-    if (field.name === 'stage') job.stage = value;
-    if (field.deadline) until = field.deadline === 'on' ? value : addDays(value, -1);
-  }
-  if (service.repeats) {
-    job.frequency = text(form, 'frequency') || 'once';
-    if (!Object.hasOwn(frequencyLabels, job.frequency)) errors.frequency = 'Pick how often.';
-    else answers.push(['How often', frequencyLabels[job.frequency as keyof typeof frequencyLabels]]);
-  }
-  if (service.slug in settings.speeds && form.get('hours')) {
-    job.hours = Number(text(form, 'hours'));
-    if (!(job.hours >= settings.minimumHours && job.hours <= 100) || job.hours % 0.5) errors.hours = `Enter ${settings.minimumHours} hours or more.`;
-    answers.push(['Booked by the hour', `${job.hours} cleaner-hours`]);
-  } else if (service.extras) {
+  const { errors, answers } = readFields(form, [sizeField, ...service.quick]);
+  const value = (name: string) => (service.quick.some((f) => f.name === name) ? text(form, name) : undefined);
+  const job: Job = {
+    service: service.slug, sqft: Number(text(form, 'sqft')),
+    level: value('level'), frequency: value('frequency'), stage: value('stage'), visits: Number(value('visits')) || undefined,
+  };
+  if (service.extras) {
     job.extras = [...new Set(form.getAll('extras').map(String))];
     if (job.extras.some((e) => !Object.hasOwn(extraLabels, e))) errors.extras = 'Pick from the list of extras.';
     else if (job.extras.length) answers.push(['Extras', job.extras.map((e) => extraLabels[e as keyof typeof extraLabels]).join(', ')]);
   }
   if (Object.keys(errors).length) return { ok: false, errors };
-  return { ok: true, value: { service, job, estimate: estimate(settings, job), answers, until } };
+  return { ok: true, value: { service, job, estimate: estimate(settings, job), answers } };
+}
+
+const isJpeg = async (file: File) => {
+  const start = new Uint8Array(await file.slice(0, 3).arrayBuffer());
+  return start[0] === 0xff && start[1] === 0xd8 && start[2] === 0xff;
+};
+
+/** Reads and checks the whole estimate form. */
+export async function parseEstimate(form: FormData, settings: Settings): Promise<Result<EstimateRequest>> {
+  const parsed = parseJob(form, settings);
+  const errors: Errors = parsed.ok ? {} : { ...parsed.errors };
+  const person = { name: text(form, 'name'), contact: text(form, 'contact'), notes: text(form, 'notes', 2000) };
+  if (!person.name) errors.name = 'Enter your name.';
+  if (!isEmail(person.contact) && !isPhone(person.contact)) errors.contact = 'Enter an email address, or a phone number with its area code.';
+  const photos = form.getAll('photos').filter((p): p is File => typeof p !== 'string' && p.size > 0);
+  if (photos.length > MAX_PHOTOS) errors.photos = `Please send ${MAX_PHOTOS} photos or fewer.`;
+  else if (photos.some((p) => p.size > MAX_PHOTO_BYTES)) errors.photos = 'One of the photos is too large.';
+  else if (!(await Promise.all(photos.map(isJpeg))).every(Boolean)) errors.photos = 'One of the photos can’t be read. Please remove it or pick another.';
+  if (!parsed.ok || Object.keys(errors).length) return { ok: false, errors };
+  return { ok: true, value: { ...parsed.value, ...person, photos } };
 }
 
 /** The price as one text, to notice when it changed after the page was opened. */
-export const priceKey = (e: Estimate) => (e.kind === 'fixed' ? String(e.price) : e.kind === 'range' ? `${e.low}-${e.high}` : '');
+export const priceKey = (e: Pick<Estimate, 'low' | 'high'>) => `${e.low}-${e.high}`;
 
-/** Reads and checks the whole booking form. Whether the time is still free is up to createBooking. */
-export function parseRequest(form: FormData, settings: Settings, now: Moment): Result<BookingRequest> {
-  const parsed = parseJob(form, settings);
-  const errors: Errors = parsed.ok ? {} : { ...parsed.errors };
+/** Last day the visit can happen, from the deadline the customer typed. */
+export function lastDay(form: FormData, service: Service): string | undefined {
+  const field = service.visit.find((f) => f.deadline);
+  const value = field && text(form, field.name);
+  if (!value || !isDate(value)) return undefined;
+  return field.deadline === 'on' ? value : addDays(value, -1);
+}
+
+/** Reads and checks the form for picking a time. Whether the time is still free is up to createBooking. */
+export function parseRequest(form: FormData, quote: Quote, now: Moment): Result<BookingRequest> {
+  const { errors, answers } = readFields(form, quote.service.visit);
   const contact = {
     name: text(form, 'name'), email: text(form, 'email'), phone: text(form, 'phone'),
     address: text(form, 'address'), town: text(form, 'town', 80), notes: text(form, 'notes', 2000),
@@ -99,12 +129,10 @@ export function parseRequest(form: FormData, settings: Settings, now: Moment): R
   if (!contact.town) errors.town = 'Enter the town.';
   const date = text(form, 'date');
   const start = Number(text(form, 'start') || NaN);
+  const until = lastDay(form, quote.service);
   if (!isDate(date) || date < now.date || !Number.isInteger(start)) errors.date = 'Pick a day and time.';
-  if (parsed.ok) {
-    const { until } = parsed.value;
-    if (until && date > until) errors.date = 'Pick a time before your deadline.';
-    if (text(form, 'price') !== priceKey(parsed.value.estimate)) errors.price = 'Our prices changed while this page was open. Please check the new price, then send again.';
-  }
-  if (!parsed.ok || Object.keys(errors).length) return { ok: false, errors };
-  return { ok: true, value: { ...parsed.value, ...contact, date, start } };
+  else if (until && date > until) errors.date = 'Pick a time before your deadline.';
+  if (text(form, 'price') !== priceKey(quote.estimate)) errors.price = 'Your price changed while this page was open. Please check the new price, then send again.';
+  if (Object.keys(errors).length) return { ok: false, errors };
+  return { ok: true, value: { ...quote, ...contact, answers: [...quote.answers, ...answers], date, start } };
 }

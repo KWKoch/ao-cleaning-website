@@ -1,0 +1,106 @@
+---
+import { env } from 'cloudflare:workers';
+import Admin from '../../../../layouts/Admin.astro';
+import { showcase } from '../../../../data/showcase';
+import { site } from '../../../../data/site';
+import { estimatePrice, sentAt } from '../../../../lib/booking/display';
+import { closeEstimate, getEstimate, setPrice, toQuote } from '../../../../lib/booking/estimates';
+import { onPriced } from '../../../../lib/booking/notify';
+import { isEmail } from '../../../../lib/booking/request';
+import { getById, loadSettings } from '../../../../lib/booking/store';
+export const prerender = false;
+
+const id = Number(Astro.params.id);
+let e = Number.isInteger(id) ? await getEstimate(env.DB, id) : null;
+if (!e) return new Response('Estimate not found', { status: 404 });
+const byEmail = isEmail(e.contact);
+const booking = e.booking_id ? await getById(env.DB, e.booking_id) : null;
+// Once a visit is approved its price is agreed, so it no longer changes here.
+const agreed = !!booking && booking.status !== 'requested';
+
+let error = '';
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  if (form.get('action') === 'close') {
+    await closeEstimate(env.DB, id);
+    return Astro.redirect('/admin/estimates', 303);
+  }
+  const amount = (name: string) => {
+    const n = Number(form.get(name) || NaN);
+    return Number.isInteger(n) && n > 0 && n <= 1_000_000 ? n : null;
+  };
+  const final = amount('final');
+  const later = e.later === null ? null : amount('later');
+  if (agreed) error = 'This visit is already approved at its price.';
+  else if (final === null || (e.later !== null && later === null)) error = 'Enter the price in whole dollars.';
+  else {
+    await setPrice(env.DB, id, { final, later, reply: String(form.get('reply') ?? '').trim().slice(0, 2000) });
+    e = (await getEstimate(env.DB, id))!;
+    await onPriced(env, e, Astro.url.origin);
+    return Astro.redirect(`/admin/estimates/${id}?saved`, 303);
+  }
+}
+const saved = Astro.url.searchParams.has('saved');
+const { service, estimate, answers } = toQuote(e, await loadSettings(env.DB));
+const digits = e.contact.replace(/\D/g, '');
+const phone = digits.length === 10 ? `+1${digits}` : `+${digits}`;
+const message = [
+  `Hi ${e.name.split(' ')[0]}, this is ${site.name}. Your price for ${service.title.toLowerCase()} is ${estimatePrice(e)}.`, e.reply,
+  !showcase && `Pick a time here: ${Astro.url.origin}/estimate/${e.token}`,
+].filter(Boolean).join(' ');
+---
+<Admin title={`${service.title}, ${e.name}`}>
+  {error && <p class="error" role="alert">{error}</p>}
+  {saved && !error && <p class="note" role="status">{byEmail ? 'Price saved and emailed to the customer.' : 'Price saved. Now text or call the customer with it.'}</p>}
+  <p>Asked {sentAt(e.created_at)}. {e.final === null ? 'Rough estimate they saw' : 'Your price'}: <strong>{estimatePrice(e)}</strong></p>
+
+  {e.photos > 0 ? (
+    <ul class="photos">
+      {Array.from({ length: e.photos }, (_, n) => (
+        <li><a href={`/admin/estimates/${id}/photos/${n}`} target="_blank"><img src={`/admin/estimates/${id}/photos/${n}`} alt={`Customer photo ${n + 1}`} loading="lazy" /></a></li>
+      ))}
+    </ul>
+  ) : <p>No photos. {estimate.visit === 'walkthrough' ? 'A walkthrough will show you the space.' : 'The size and level of clean are all there is to go by.'}</p>}
+
+  <dl>
+    <div><dt>Customer</dt><dd>{e.name}<br /><a href={byEmail ? `mailto:${e.contact}` : `tel:${phone}`}>{e.contact}</a></dd></div>
+    {answers.map(([q, a]) => <div><dt>{q}</dt><dd>{a}</dd></div>)}
+    {estimate.cleanerHours !== undefined && <div><dt>Work</dt><dd>About {Number(estimate.cleanerHours.toFixed(1))} cleaner-hours</dd></div>}
+    {e.notes && <div><dt>Notes</dt><dd class="pre">{e.notes}</dd></div>}
+    {booking && <div><dt>Visit</dt><dd><a href={`/admin/bookings/${booking.id}`}>See the time they asked for</a></dd></div>}
+  </dl>
+
+  {!agreed && (
+    <form method="post" class="form">
+      <h2>{e.final === null ? 'Set the final price' : 'Change the price'}</h2>
+      <div class="row">
+        <label class="field">{e.service === 'commercial-cleaning' ? 'Price per visit ($)' : e.later === null ? 'Price ($)' : 'First visit ($)'}
+          <input type="number" name="final" min="1" max="1000000" step="1" value={e.final ?? (e.low === e.high ? e.low : '')} required /></label>
+        {e.later !== null && <label class="field">Each later visit ($)<input type="number" name="later" min="1" max="1000000" step="1" value={e.later} required /></label>}
+      </div>
+      <label class="field">Message to the customer (optional)<textarea name="reply" maxlength="2000">{e.reply}</textarea></label>
+      <div class="actions">
+        <button class="button primary" name="action" value="price">{byEmail ? 'Email this price' : 'Save this price'}</button>
+        {!byEmail && e.final !== null && <a class="button" href={`sms:${phone}?&body=${encodeURIComponent(message)}`}>Text it from this phone</a>}
+      </div>
+    </form>
+  )}
+  {e.status !== 'closed' && !booking && (
+    <form method="post"><button class="link" name="action" value="close">Close this request without a visit</button></form>
+  )}
+</Admin>
+
+<style>
+  .photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 12px; margin: 24px 0; padding: 0; list-style: none; }
+  .photos li { aspect-ratio: 4 / 3; background: var(--cream); }
+  .photos a { display: block; height: 100%; }
+  dl { margin: 28px 0; border-bottom: 1px solid #c9c4bd; }
+  dl div { display: grid; gap: 0 24px; padding: 11px 0; border-top: 1px solid #c9c4bd; }
+  dt { color: #55524e; }
+  dd { margin: 0; overflow-wrap: anywhere; }
+  .pre { white-space: pre-wrap; }
+  @media (min-width: 600px) { dl div { grid-template-columns: 14em 1fr; } }
+  form { max-width: 620px; margin: 32px 0; }
+  form h2 { margin-bottom: 18px; font-size: 1.375rem; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px 16px; }
+</style>

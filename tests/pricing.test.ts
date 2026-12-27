@@ -3,9 +3,9 @@ import { estimate } from '../src/lib/booking/pricing';
 import { defaultSettings as s } from '../src/lib/booking/settings';
 
 const fixed = (service: string, sqft: number, more = {}) => {
-  const e = estimate(s, { service, sqft, ...more });
-  if (e.kind !== 'fixed') throw new Error(`expected a fixed price, got ${e.kind}`);
-  return e;
+  const { low, high, ...e } = estimate(s, { service, sqft, ...more });
+  expect(high).toBe(low);
+  return { ...e, price: low };
 };
 
 describe('the growth plan’s price table', () => {
@@ -17,14 +17,30 @@ describe('the growth plan’s price table', () => {
     expect([1000, 1500, 2000, 3000].map((sqft) => fixed(service, sqft).price)).toEqual(prices);
   });
 
-  test('construction and commercial show a range and book a walkthrough', () => {
-    expect(estimate(s, { service: 'construction-cleaning', sqft: 2000, stage: 'final' })).toMatchObject({ kind: 'range', low: 400, high: 1200, visit: 'walkthrough', minutes: 30 });
-    expect(estimate(s, { service: 'commercial-cleaning', sqft: 2000 })).toMatchObject({ kind: 'range', low: 200, high: 400, visit: 'walkthrough' });
-  });
 });
 
-test('a rough construction clean has no price until the walkthrough', () => {
-  expect(estimate(s, { service: 'construction-cleaning', sqft: 2000, stage: 'rough' })).toMatchObject({ kind: 'none', visit: 'walkthrough' });
+test('construction shows a range and books a walkthrough; a rough clean costs less than a final one', () => {
+  expect(estimate(s, { service: 'construction-cleaning', sqft: 2000, stage: 'final' })).toMatchObject({ low: 400, high: 1200, visit: 'walkthrough', minutes: 30 });
+  expect(estimate(s, { service: 'construction-cleaning', sqft: 2000, stage: 'rough' })).toMatchObject({ low: 200, high: 800, visit: 'walkthrough' });
+});
+
+// Portland's RKA Cleaning publishes $650 to $1,000 a month for 5,000 sq ft once
+// a week, about $1,950 to $2,400 for three nights, and a $150 minimum visit.
+test('commercial prices are per visit, never under the smallest visit, with a monthly total', () => {
+  expect(estimate(s, { service: 'commercial-cleaning', sqft: 5000, visits: 1 })).toMatchObject({ low: 150, high: 250, monthly: { low: 650, high: 1085 }, visit: 'walkthrough' });
+  expect(estimate(s, { service: 'commercial-cleaning', sqft: 5000, visits: 3 })).toMatchObject({ monthly: { low: 1950, high: 3250 } });
+  expect(estimate(s, { service: 'commercial-cleaning', sqft: 1000, visits: 1 })).toMatchObject({ low: 150, high: 150, atMinimum: true });
+});
+
+test('a deep clean takes one and a half times as long as a standard one', () => {
+  expect(fixed('house-cleaning', 2000, { level: 'deep' })).toMatchObject({ price: 375, cleanerHours: 7.5 });
+  expect(fixed('house-cleaning', 2000, { level: 'standard' }).price).toBe(250);
+  expect(fixed('move-out-cleaning', 2000, { level: 'deep' }).price).toBe(400);
+});
+
+test('a repeat customer who starts with a deep clean pays the standard price after that', () => {
+  expect(fixed('house-cleaning', 2000, { level: 'deep', frequency: 'weekly', extras: ['oven'] })).toMatchObject({ price: 400, discount: 0, later: { price: 215, minutes: 150, discount: 15 } });
+  expect(fixed('house-cleaning', 2000, { frequency: 'weekly' }).later).toBeUndefined();
 });
 
 test('a 2,000 sq ft move-out is 8 cleaner-hours in a 4-hour slot', () => {
@@ -50,11 +66,6 @@ test('extras add their flat price and time, without the discount', () => {
   expect(extra.minutes - plain.minutes).toBe((s.extras.oven.minutes + s.extras.fridge.minutes) / s.crewSize);
 });
 
-test('by the hour uses the same rate and a three-hour minimum', () => {
-  expect(fixed('house-cleaning', 2000, { hours: 6 })).toMatchObject({ price: 300, cleanerHours: 6, minutes: 180 });
-  expect(fixed('house-cleaning', 2000, { hours: 1 })).toMatchObject({ price: 150, cleanerHours: 3 });
-});
-
 test('a job longer than the working day becomes a walkthrough', () => {
   expect(fixed('move-out-cleaning', 4500)).toMatchObject({ minutes: 540, visit: 'clean' });
   expect(fixed('move-out-cleaning', 4600)).toMatchObject({ visit: 'walkthrough', minutes: 30 });
@@ -62,5 +73,5 @@ test('a job longer than the working day becomes a walkthrough', () => {
 
 test('changing the hourly rate changes every price', () => {
   const e = estimate({ ...s, hourlyRate: 60 }, { service: 'move-out-cleaning', sqft: 2000 });
-  expect(e).toMatchObject({ price: 480 });
+  expect(e).toMatchObject({ low: 480, high: 480 });
 });

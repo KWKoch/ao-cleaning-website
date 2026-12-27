@@ -29,15 +29,24 @@ npm run demo -- https://example.com/path   # for another address
 
 ## Prices and calendar
 
-**The prices are placeholders until the owner confirms them.** They come from the growth plan's assumptions; the prices for extras are a guess at the time each takes. The owner changes prices, hours, days off and towns at `/admin/settings`. The site says "Sample prices" until she ticks "These are my real prices" there.
+**The prices are placeholders until the owner confirms them.** The hourly rate and speeds come from the growth plan's assumptions, the extras are a guess at the time each takes, and the deep clean and per-square-foot rates were set from other companies' prices in December 2026. The owner changes prices, hours, days off and towns at `/admin/settings`. The site says "Sample prices" until she ticks "These are my real prices" there.
 
 - `src/lib/booking/settings.ts`: the starting values.
-- `src/lib/booking/services.ts`: what each service asks the customer.
-- `src/lib/booking/pricing.ts`: size or hours to price. The page and the server both use it.
+- `src/lib/booking/services.ts`: what each service asks, first for the rough price and then for the visit.
+- `src/lib/booking/pricing.ts`: size and level of clean to price. The page and the server both use it.
+- `src/lib/booking/estimates.ts`: estimate requests, their photos and the estimator's final price.
 - `src/lib/booking/schedule.ts`, `store.ts`: free times and saving bookings. A time is checked and taken in one database statement, so it can't be booked twice.
 - `src/lib/booking/notify.ts`: every email about a booking.
 
-House cleaning, move-outs and listing cleans are booked at a fixed price. Construction and commercial show a range and book a walkthrough, and so does any job too long for one day. Repeat visits are added once the owner approves the first one.
+How a customer gets a price:
+
+1. `/book` (or `/book/<service>`): service, size, level of clean, optional photos, a name and an email or phone. The rough price shows as they answer.
+2. The request lands in `/admin/estimates` with its photos, and the owner gets an email. The estimator sets the final price. Customers who left an email get it by email; for a phone number the page opens a ready-written text message.
+3. `/estimate/<token>`: the customer's own page, with the price and a link to pick a time. They can pick one before the final price is set.
+
+The browser shrinks photos to 1,600 px JPEGs, which also removes their location. They are stored privately and deleted with the request after 180 days.
+
+Homes, move-outs and listings are priced from size and level. Construction and commercial show a range and book a walkthrough, and so does any job too long for one day. A repeat clean can start with a deep clean and go on at the standard price. Repeat visits are added once the owner approves the first one.
 
 ## Hiring
 

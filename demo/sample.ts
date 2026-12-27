@@ -1,10 +1,10 @@
 // Made-up customers, messages and applicants, entered through the site's own
 // forms so they look exactly like real ones.
 import { addDays, localNow } from '../src/lib/booking/schedule';
-import { parseJob, priceKey } from '../src/lib/booking/request';
+import { lastDay, parseJob, priceKey } from '../src/lib/booking/request';
 import { defaultSettings } from '../src/lib/booking/settings';
 
-type Values = Record<string, string | string[] | File>;
+type Values = Record<string, string | string[] | File | File[]>;
 type Send = (path: string, values?: Values) => Promise<Response>;
 
 const customer = (name: string, n: number, address: string, town = 'Salem') =>
@@ -20,8 +20,8 @@ const resume = () => new File(['%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>en
   + '3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 120]/Contents 4 0 R/Resources<</Font<</F<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>>>>>>>endobj '
   + '4 0 obj<</Length 52>>stream\nBT /F 14 Tf 20 60 Td (Morgan Ellery, house cleaner) Tj ET\nendstream endobj\ntrailer<</Root 1 0 R>>'], 'Morgan Ellery.pdf', { type: 'application/pdf' });
 
-/** Fills an empty database. `applicants` returns the applications, oldest first. */
-export async function addSamples(send: Send, applicants: () => Promise<string[]>) {
+/** Fills an empty database. `applicants` returns the applications, oldest first. `photos` go with the estimates. */
+export async function addSamples(send: Send, applicants: () => Promise<string[]>, photos: File[]) {
   const today = localNow().date;
   const ok = async (sent: Promise<Response>) => {
     const res = await sent;
@@ -29,24 +29,36 @@ export async function addSamples(send: Send, applicants: () => Promise<string[]>
     return res;
   };
 
-  async function book(values: Values, days: number) {
-    const job = parseJob(toForm(values), defaultSettings);
-    if (!job.ok) throw new Error(JSON.stringify(job.errors));
-    const { estimate, until } = job.value;
-    const open = await (await ok(send(`/api/slots?minutes=${estimate.minutes}&until=${until ?? ''}`))).json() as { days: { date: string; starts: number[] }[] };
+  /** Asks for an estimate. Returns its token. */
+  async function ask(values: Values) {
+    const { url } = await (await ok(send('/api/estimate', values))).json() as { url: string };
+    return url.split('/').pop()!;
+  }
+  async function book(job: Values, visit: Values, days: number) {
+    const priced = parseJob(toForm(job), defaultSettings);
+    if (!priced.ok) throw new Error(JSON.stringify(priced.errors));
+    const { estimate, service } = priced.value;
+    const estimateToken = await ask({ ...job, name: visit.name, contact: visit.email, notes: visit.notes ?? '' });
+    const until = lastDay(toForm(visit), service) ?? '';
+    const open = await (await ok(send(`/api/slots?minutes=${estimate.minutes}&until=${until}`))).json() as { days: { date: string; starts: number[] }[] };
     const day = open.days.find((d) => d.date >= addDays(today, days)) ?? open.days[0];
-    await ok(send('/api/book', { ...values, date: day.date, start: String(day.starts[0]), price: priceKey(estimate) }));
+    await ok(send('/api/book', { ...visit, estimate: estimateToken, date: day.date, start: String(day.starts[0]), price: priceKey(estimate) }));
   }
 
-  await book({ service: 'house-cleaning', sqft: '1600', bedrooms: '3', bathrooms: '2', pets: 'dogs', frequency: 'biweekly', extras: 'fridge',
-    ...customer('Dana Whitlock', 10, '1482 Juniper Bend Ln'), notes: 'The dog stays in the yard.' }, 2);
-  await book({ service: 'commercial-cleaning', sqft: '3500', space: 'office', restrooms: '2', visits: '3', afterHours: 'yes',
-    ...customer('Lee Okafor', 11, '905 Mill Terrace Way') }, 3);
-  await book({ service: 'move-out-cleaning', sqft: '1100', bathrooms: '1', contents: 'empty', deadline: addDays(today, 12), keys: 'The property manager will meet you.',
-    ...customer('Robin Castellano', 12, '3310 Orchard Bend Ct', 'Keizer') }, 4);
-  await book({ service: 'real-estate-cleaning', sqft: '2100', photoDate: addDays(today, 14), agent: 'Alex Brenner, (503) 555-0113', access: 'Lockbox by the front door.',
-    ...customer('Alex Brenner', 13, '2275 Heron Park Dr') }, 6);
+  await book({ service: 'house-cleaning', sqft: '1500', level: 'standard', frequency: 'biweekly', extras: 'fridge' },
+    { bedrooms: '3', bathrooms: '2', pets: 'dogs', ...customer('Dana Whitlock', 10, '1482 Juniper Bend Ln'), notes: 'The dog stays in the yard.' }, 2);
+  await book({ service: 'commercial-cleaning', sqft: '3000', space: 'office', visits: '3' },
+    { restrooms: '2', afterHours: 'yes', ...customer('Lee Okafor', 11, '905 Mill Terrace Way') }, 3);
+  await book({ service: 'move-out-cleaning', sqft: '1000' },
+    { bathrooms: '1', contents: 'empty', deadline: addDays(today, 12), keys: 'The property manager will meet you.', ...customer('Robin Castellano', 12, '3310 Orchard Bend Ct', 'Keizer') }, 4);
+  await book({ service: 'real-estate-cleaning', sqft: '2000', photos: photos.slice(0, 1) },
+    { photoDate: addDays(today, 14), agent: 'Alex Brenner, (503) 555-0113', access: 'Lockbox by the front door.', ...customer('Alex Brenner', 13, '2275 Heron Park Dr') }, 6);
+  for (const id of [1, 2]) await ok(send(`/admin/estimates/${id}`, { action: 'price', final: id === 1 ? '195' : '165', reply: '' }));
   for (const id of [1, 2]) await ok(send(`/admin/bookings/${id}`, { action: 'approve' }));
+
+  await ask({ service: 'house-cleaning', sqft: '2000', level: 'deep', frequency: 'biweekly', name: 'Priya Raman', contact: 'priya@example.com',
+    notes: 'It has been about a year since the last proper clean.', photos });
+  await ask({ service: 'move-out-cleaning', sqft: '1250', extras: ['oven', 'fridge'], name: 'Marcus Teel', contact: '(503) 555-0118', photos: photos.slice(1, 2) });
 
   await ok(send('/api/contact', { first: 'Jamie', last: 'Fulton', email: 'jamie@example.com', phone: '(503) 555-0114', interest: 'Commercial',
     message: 'We have a small studio downtown. Could you clean it twice a week in the evening?' }));

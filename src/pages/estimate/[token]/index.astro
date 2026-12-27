@@ -1,0 +1,61 @@
+---
+import { env } from 'cloudflare:workers';
+import Base from '../../../layouts/Base.astro';
+import CallToFinish from '../../../components/CallToFinish.astro';
+import { showcase } from '../../../data/showcase';
+import { site } from '../../../data/site';
+import { estimatePrice } from '../../../lib/booking/display';
+import { getEstimateByToken, toQuote } from '../../../lib/booking/estimates';
+import { getById, loadSettings } from '../../../lib/booking/store';
+import '../../../styles/forms.css';
+export const prerender = false;
+
+// The address is the customer's key to this request, so keep it out of search
+// results, shared caches and other sites' logs.
+Astro.response.headers.set('X-Robots-Tag', 'noindex');
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+Astro.response.headers.set('Referrer-Policy', 'no-referrer');
+
+const e = await getEstimateByToken(env.DB, Astro.params.token!);
+if (!e) return new Response('Estimate not found', { status: 404 });
+const { service, estimate, answers } = toQuote(e, await loadSettings(env.DB));
+const booking = e.booking_id ? await getById(env.DB, e.booking_id) : null;
+const walkthrough = estimate.visit === 'walkthrough';
+const heading = { new: 'Your rough estimate', priced: 'Your price is ready', closed: 'This request is closed' }[e.status];
+---
+<Base title="Your estimate — AO Cleaning Company" description="Your estimate from AO Cleaning Company.">
+  <div class="page">
+    <h1>{heading}</h1>
+    <p class="price">{e.status === 'new' && e.low === e.high && 'About '}{estimatePrice(e)}</p>
+    {e.reply && <p class="pre">{e.reply}</p>}
+    {e.status === 'new' && (showcase
+      ? <CallToFinish>Your request hasn’t reached us yet. To get your final price, please get in touch.</CallToFinish>
+      : <p>Thanks, {e.name.split(' ')[0]}. Our estimator will look at your details{e.photos > 0 && ' and photos'} and send the final price to {e.contact}.</p>)}
+    {booking ? <p><a class="button primary" href={`/booking/${booking.token}`}>See your visit</a></p>
+      : e.status === 'closed' ? <p>If you still need us, call {site.phone} or <a href="/book">ask for a new estimate</a>.</p>
+      : (
+        <div class="next">
+          <a class="button primary" href={`/estimate/${e.token}/time`}>{walkthrough ? 'Pick a walkthrough time' : 'Pick a time'}</a>
+          {e.status === 'new' && <p>{walkthrough ? 'We look at the space with you, then set the price.' : 'You can choose a day now. We confirm it together with your final price.'}</p>}
+        </div>
+      )}
+    <dl>
+      <div><dt>Service</dt><dd>{service.title}</dd></div>
+      {answers.map(([q, a]) => <div><dt>{q}</dt><dd>{a}</dd></div>)}
+      {e.photos > 0 && <div><dt>Photos</dt><dd>{e.photos}</dd></div>}
+      {e.notes && <div><dt>Notes</dt><dd class="pre">{e.notes}</dd></div>}
+    </dl>
+    <p><a href={`/book/${e.service}`}>Change something and see a new price</a></p>
+  </div>
+</Base>
+
+<style>
+  .page { max-width: 760px; margin: 0 auto; padding: 48px var(--gutter) 96px; }
+  .price { margin: 12px 0 24px; font: 400 clamp(1.5rem, 5vw, 2.25rem)/1.2 'Tenor Sans', serif; }
+  .next { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; margin: 24px 0; }
+  .next p { flex: 1 1 260px; margin: 0; }
+  .pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+  dl { margin: 36px 0 24px; border-bottom: 1px solid #000; }
+  dl div { display: grid; grid-template-columns: 9em 1fr; gap: 0 12px; padding: 12px 0; border-top: 1px solid #000; }
+  dd { margin: 0; }
+</style>

@@ -9,12 +9,12 @@ export interface Settings {
   confirmed: boolean;
   hourlyRate: number;
   minimum: number;
-  /** Fewest cleaner-hours when booking by the hour. */
-  minimumHours: number;
   /** Square feet one cleaner cleans in an hour. */
   speeds: Record<'house-cleaning' | 'move-out-cleaning' | 'real-estate-cleaning', number>;
-  /** Dollars per square foot, lowest and highest. */
-  ranges: Record<'construction-cleaning' | 'commercial-cleaning', { low: number; high: number }>;
+  /** How many times as long a deep house clean takes as a standard one. */
+  deepTimes: number;
+  /** Dollars per square foot for one visit, lowest and highest. */
+  ranges: Record<'construction-cleaning' | 'construction-rough' | 'commercial-cleaning', { low: number; high: number }>;
   /** Percent off. */
   discounts: Record<Exclude<Frequency, 'once'>, number>;
   extras: Record<ExtraKey, { price: number; minutes: number }>;
@@ -45,9 +45,16 @@ export const defaultSettings: Settings = {
   confirmed: showcase,
   hourlyRate: 50,
   minimum: 150,
-  minimumHours: 3,
   speeds: { 'house-cleaning': 400, 'move-out-cleaning': 250, 'real-estate-cleaning': 300 },
-  ranges: { 'construction-cleaning': { low: 0.2, high: 0.6 }, 'commercial-cleaning': { low: 0.1, high: 0.2 } },
+  deepTimes: 1.5,
+  // Checked against other cleaning companies in December 2026. Commercial rates
+  // are usually published per month: Portland's $0.10 to $0.20 per sq ft a month
+  // for one visit a week is about $0.03 to $0.05 a visit.
+  ranges: {
+    'construction-cleaning': { low: 0.2, high: 0.6 },
+    'construction-rough': { low: 0.1, high: 0.4 },
+    'commercial-cleaning': { low: 0.03, high: 0.05 },
+  },
   discounts: { weekly: 15, biweekly: 10, monthly: 5 },
   // The plan names these extras but gives no prices. These are the hourly rate
   // times a guess at how long each takes.

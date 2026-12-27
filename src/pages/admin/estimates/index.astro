@@ -1,0 +1,46 @@
+---
+import { env } from 'cloudflare:workers';
+import Admin from '../../../layouts/Admin.astro';
+import AdminNotices from '../../../components/AdminNotices.astro';
+import { estimatePrice, sentAt } from '../../../lib/booking/display';
+import type { EstimateRow } from '../../../lib/booking/estimates';
+import { findService } from '../../../lib/booking/services';
+export const prerender = false;
+
+const { results } = await env.DB.prepare('SELECT * FROM estimates ORDER BY id DESC LIMIT 200').all<EstimateRow>();
+const groups = [
+  { title: 'Waiting for a final price', items: results.filter((e) => e.status === 'new').reverse() },
+  { title: 'Price sent', items: results.filter((e) => e.status === 'priced') },
+  { title: 'Closed', items: results.filter((e) => e.status === 'closed') },
+];
+---
+<Admin title="Estimates">
+  <AdminNotices />
+  {!results.length && <p>No estimate requests yet. They show up here with the customer’s photos.</p>}
+  {groups.filter((g) => g.items.length).map((g) => (
+    <section>
+      <h2>{g.title}</h2>
+      <ul>
+        {g.items.map((e) => (
+          <li><a href={`/admin/estimates/${e.id}`}>
+            <span class="name">{e.name}</span>
+            <span>{findService(e.service)!.title}, {(JSON.parse(e.job).sqft as number).toLocaleString('en-US')} sq ft</span>
+            <span>{estimatePrice({ ...e, later: null })}{e.final === null && ' (rough)'}</span>
+            <span>{e.photos ? `${e.photos} ${e.photos === 1 ? 'photo' : 'photos'}` : 'No photos'}</span>
+            <span>{sentAt(e.created_at)}</span>
+          </a></li>
+        ))}
+      </ul>
+    </section>
+  ))}
+</Admin>
+
+<style>
+  section { margin: 36px 0; }
+  h2 { margin-bottom: 12px; font-size: 1.375rem; }
+  ul { margin: 0; padding: 0; list-style: none; }
+  li { border-top: 1px solid #c9c4bd; }
+  li a { display: grid; gap: 0 24px; padding: 12px 0; text-decoration: none; }
+  li a:hover .name { text-decoration: underline; }
+  @media (min-width: 768px) { li a { grid-template-columns: 9em 1fr 13em 6em 11em; } }
+</style>

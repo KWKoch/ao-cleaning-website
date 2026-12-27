@@ -1,0 +1,137 @@
+---
+import { env } from 'cloudflare:workers';
+import Base from '../../../layouts/Base.astro';
+import { showcase } from '../../../data/showcase';
+import { site } from '../../../data/site';
+import { estimatePrice } from '../../../lib/booking/display';
+import { getEstimateByToken, toQuote } from '../../../lib/booking/estimates';
+import { isEmail, priceKey } from '../../../lib/booking/request';
+import { localNow } from '../../../lib/booking/schedule';
+import { loadSettings } from '../../../lib/booking/store';
+import '../../../styles/forms.css';
+export const prerender = false;
+
+Astro.response.headers.set('X-Robots-Tag', 'noindex');
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+Astro.response.headers.set('Referrer-Policy', 'no-referrer');
+
+const e = await getEstimateByToken(env.DB, Astro.params.token!);
+if (!e) return new Response('Estimate not found', { status: 404 });
+if (e.booking_id || e.status === 'closed') return Astro.redirect(`/estimate/${e.token}`, 303);
+const s = await loadSettings(env.DB);
+const { service, estimate } = toQuote(e, s);
+const walkthrough = estimate.visit === 'walkthrough';
+const today = localNow().date;
+const email = isEmail(e.contact) ? e.contact : '';
+---
+<Base title="Pick a time — AO Cleaning Company" description="Pick a time for your cleaning with AO Cleaning Company.">
+  <form class="form page" id="booking" novalidate data-service={service.slug} data-minutes={estimate.minutes}>
+    <input type="hidden" name="estimate" value={e.token} />
+    <input type="hidden" name="price" value={priceKey(estimate)} />
+    <header>
+      <h1>{walkthrough ? 'Pick a walkthrough time' : 'Pick a time'}</h1>
+      <p>{walkthrough ? 'We’ll look at the space with you and set the price.' : 'A few last details so the crew comes prepared.'}</p>
+    </header>
+
+    <div class="steps">
+      <section aria-labelledby="space">
+        <h2 id="space">{service.title}</h2>
+        <div class="fields">
+          {service.visit.map((f) => (
+            <label class:list={['field', f.type === 'text' && 'wide']}>
+              {f.label}
+              {f.type === 'select' ? (
+                <select name={f.name}>
+                  <option value="">Choose one</option>
+                  {f.options!.map(([value, label]) => <option value={value}>{label}</option>)}
+                </select>
+              ) : (
+                <input name={f.name} type={f.type}
+                  min={f.type === 'date' ? today : f.min} max={f.max} step={f.type === 'number' ? 1 : undefined}
+                  inputmode={f.type === 'number' ? 'numeric' : undefined} maxlength={f.type === 'text' ? 200 : undefined} />
+              )}
+              {f.hint && <span class="hint">{f.hint}</span>}
+            </label>
+          ))}
+        </div>
+      </section>
+
+      <section aria-labelledby="time">
+        <h2 id="time">Day and time</h2>
+        <p id="time-help" role="status">Looking for free times…</p>
+        <div id="calendar" hidden>
+          <div class="month">
+            <button type="button" class="link" id="prev">Earlier</button>
+            <h3 id="month" aria-live="polite"></h3>
+            <button type="button" class="link" id="next">Later</button>
+          </div>
+          <div class="days" id="days"></div>
+        </div>
+        <fieldset id="times" hidden>
+          <legend id="times-label"></legend>
+          <div class="pills"></div>
+        </fieldset>
+        <input type="hidden" name="date" />
+      </section>
+
+      <section aria-labelledby="you">
+        <h2 id="you">Your details</h2>
+        <div class="fields">
+          <label class="field">Name<input name="name" autocomplete="name" maxlength="200" value={e.name} /></label>
+          <label class="field">Phone<input name="phone" type="tel" autocomplete="tel" maxlength="40" value={email ? '' : e.contact} /></label>
+          <label class="field">Email<input name="email" type="email" autocomplete="email" maxlength="200" value={email} /></label>
+          <label class="field">Town
+            <input name="town" autocomplete="address-level2" list="towns" maxlength="80" />
+            <span class="hint">We serve {s.towns.join(' and ')}. Nearby? Ask anyway and we’ll tell you.</span>
+          </label>
+          <datalist id="towns">{s.towns.map((town) => <option value={town} />)}</datalist>
+          <label class="field wide">Street address of the space<input name="address" autocomplete="street-address" maxlength="200" /></label>
+          <label class="field wide">Anything else we should know? (optional)<textarea name="notes" maxlength="2000">{e.notes}</textarea></label>
+        </div>
+      </section>
+    </div>
+
+    <aside id="summary" aria-label="Your visit">
+      <p class="over">{e.final === null ? 'Rough estimate' : 'Your price'}</p>
+      <p class="price">{estimatePrice(e)}</p>
+      <p id="chosen" hidden></p>
+      <p class="error" id="problem" role="alert" hidden></p>
+      <button class="button primary" type="submit">{walkthrough ? 'Request walkthrough' : 'Request this time'}</button>
+      <p class="hint">{showcase ? `Next, call us at ${site.phone} to confirm it.` : e.final === null && !walkthrough ? 'We’ll email you to confirm the time and the final price.' : 'We’ll email you once it’s confirmed.'} Nothing to pay now. You can cancel online up to {s.cancelHours} hours before.</p>
+    </aside>
+  </form>
+</Base>
+
+<style>
+  .page { max-width: 1180px; margin: 0 auto; padding: 48px var(--gutter) 96px; }
+  header { max-width: 68ch; margin-bottom: 40px; }
+  header h1 { margin-bottom: 16px; }
+  section { padding: 26px 0 14px; border-top: 1px solid #000; }
+  section h2 { margin-bottom: 22px; font-size: 1.5rem; }
+  .fields { display: grid; gap: 0 28px; }
+  @media (min-width: 600px) {
+    .fields { grid-template-columns: 1fr 1fr; }
+    .wide { grid-column: 1 / -1; }
+  }
+  .month { display: flex; justify-content: space-between; align-items: baseline; max-width: 460px; margin-bottom: 10px; }
+  .month h3 { font-size: 1.125rem; }
+  .month button:disabled { visibility: hidden; }
+  .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; max-width: 460px; margin-bottom: 26px; text-align: center; }
+  .days :global(.head) { font-size: 0.8125rem; color: #55524e; }
+  .days :global(button) { aspect-ratio: 1; padding: 0; border: 1px solid #767472; background: none; color: inherit; font: inherit; cursor: pointer; }
+  .days :global(button:disabled) { border-color: transparent; color: #8a8681; cursor: default; }
+  .days :global(button[aria-pressed='true']) { background: #000; color: #fff; }
+  aside { padding: 24px; background: var(--cream); }
+  aside .over { margin: 0; }
+  aside .price { margin: 0; font: 400 1.75rem/1.2 'Tenor Sans', serif; }
+  aside .button { width: 100%; margin-top: 18px; }
+  aside .hint { margin-top: 12px; }
+  @media (min-width: 960px) {
+    .page { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 0 64px; align-items: start; }
+    header { grid-column: 1 / -1; }
+    aside { position: sticky; top: 24px; }
+  }
+  .page :global(.field-error) { display: block; font-size: 0.875rem; color: #a3261b; }
+</style>
+
+<script src="../../../scripts/booking.ts"></script>

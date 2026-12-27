@@ -4,6 +4,8 @@
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { rolldown } from 'rolldown';
+import sharp from 'sharp';
+import { SAMPLE_PHOTOS } from './photos.ts';
 import { demoPage, demoScript, demoStyle, starting } from './page.ts';
 
 const { origin, pathname } = new URL(process.argv[2] ?? 'https://kwkoch.github.io/ao-cleaning-website');
@@ -37,6 +39,11 @@ const bundle = await rolldown({
   transform: { define: { BUILD: JSON.stringify(String(Date.now())) } },
 });
 await bundle.write({ file: join(out, 'demo.js'), format: 'iife', minify: true, codeSplitting: false });
+mkdirSync(join(out, 'sample'));
+for (const name of SAMPLE_PHOTOS) {
+  const source = ['.webp', '.jpg'].map((type) => join('src/assets', name.replace('.jpg', type))).find(existsSync)!;
+  await sharp(source).resize({ width: 1000, withoutEnlargement: true }).jpeg({ quality: 75 }).toFile(join(out, 'sample', name));
+}
 cpSync('node_modules/sql.js/dist/sql-wasm-browser.wasm', join(out, 'sqlite.wasm'));
 writeFileSync(join(out, '.nojekyll'), ''); // or GitHub drops the _astro folder
 console.log(`Demo for ${origin}${base}/ is in ${out}/`);
