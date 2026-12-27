@@ -4,40 +4,60 @@ import type { ExtraKey, Frequency, Settings } from './settings';
 export interface Job {
   service: string;
   sqft: number;
+  level?: string;
   frequency?: string;
-  extras?: string[];
-  /** Cleaner-hours, when the customer books by the hour. */
-  hours?: number;
   stage?: string;
+  /** Commercial visits per week. */
+  visits?: number;
+  extras?: string[];
 }
-/** minutes is the length of the calendar slot. */
-interface Slot { visit: 'clean' | 'walkthrough'; minutes: number }
-export type Estimate = Slot & (
-  | { kind: 'fixed'; price: number; cleanerHours: number; atMinimum: boolean; discount: number }
-  | { kind: 'range'; low: number; high: number }
-  | { kind: 'none' }
-);
+
+export interface Estimate {
+  /** Dollars per visit. Equal when the size and level settle the price. */
+  low: number;
+  high: number;
+  atMinimum: boolean;
+  /** Percent off. */
+  discount: number;
+  visit: 'clean' | 'walkthrough';
+  /** Length of the calendar slot. */
+  minutes: number;
+  /** Missing when the hours depend on a walkthrough. */
+  cleanerHours?: number;
+  /** Each later visit, when a repeat clean starts with a deep one. */
+  later?: { price: number; minutes: number; discount: number };
+  /** Commercial dollars per month. */
+  monthly?: { low: number; high: number };
+}
 
 const nearest5 = (n: number) => Math.round(n / 5) * 5;
 
 export function estimate(s: Settings, job: Job): Estimate {
   const service = findService(job.service)!;
-  const walkthrough: Slot = { visit: 'walkthrough', minutes: s.walkthroughMinutes };
+  const walkthrough = { visit: 'walkthrough' as const, minutes: s.walkthroughMinutes };
 
   if (!(service.slug in s.speeds)) {
-    // Only final construction cleans have a published range to go by.
-    if (job.stage === 'rough') return { kind: 'none', ...walkthrough };
-    const { low, high } = s.ranges[service.slug as keyof Settings['ranges']];
-    return { kind: 'range', low: nearest5(job.sqft * low), high: nearest5(job.sqft * high), ...walkthrough };
+    const range = s.ranges[job.stage === 'rough' ? 'construction-rough' : service.slug as keyof Settings['ranges']];
+    const [low, high] = [range.low, range.high].map((rate) => nearest5(Math.max(job.sqft * rate, s.minimum)));
+    const month = (n: number) => nearest5((n * job.visits! * 52) / 12);
+    return {
+      low, high, discount: 0, atMinimum: job.sqft * range.high <= s.minimum, ...walkthrough,
+      ...(job.visits && { monthly: { low: month(low), high: month(high) } }),
+    };
   }
 
-  const byHour = job.hours !== undefined;
-  const extras = byHour || !service.extras ? [] : (job.extras ?? []).map((key) => s.extras[key as ExtraKey]);
-  const baseHours = byHour
-    ? Math.max(job.hours!, s.minimumHours)
-    : job.sqft / s.speeds[service.slug as Exclude<ServiceSlug, keyof Settings['ranges']>];
-  const frequency = (service.repeats && job.frequency) || 'once';
-  const discount = frequency === 'once' ? 0 : s.discounts[frequency as Exclude<Frequency, 'once'>];
+  const deep = service.slug === 'house-cleaning' && job.level === 'deep';
+  const repeats = service.slug === 'house-cleaning' && !!job.frequency && job.frequency !== 'once';
+  if (deep && repeats) {
+    // The deep clean gets the home up to standard; later visits keep it there.
+    const { low: price, minutes, discount } = estimate(s, { ...job, level: 'standard', extras: [] });
+    return { ...estimate(s, { ...job, frequency: 'once' }), later: { price, minutes, discount } };
+  }
+
+  const extras = service.extras ? (job.extras ?? []).map((key) => s.extras[key as ExtraKey]) : [];
+  const speed = s.speeds[service.slug as Exclude<ServiceSlug, keyof Settings['ranges']>];
+  const baseHours = (job.sqft / speed) * (deep ? s.deepTimes : 1);
+  const discount = repeats ? s.discounts[job.frequency as Exclude<Frequency, 'once'>] : 0;
   const full = Math.max(baseHours * s.hourlyRate, s.minimum);
 
   const price = nearest5(full * (1 - discount / 100)) + extras.reduce((sum, e) => sum + e.price, 0);
@@ -45,7 +65,7 @@ export function estimate(s: Settings, job: Job): Estimate {
   const minutes = Math.ceil((cleanerHours * 60) / s.crewSize / 30) * 30;
   const longestDay = Math.max(0, ...s.hours.map((h) => (h ? h.close - h.open : 0)));
   return {
-    kind: 'fixed', price, cleanerHours, discount, atMinimum: baseHours * s.hourlyRate < s.minimum,
+    low: price, high: price, cleanerHours, discount, atMinimum: baseHours * s.hourlyRate < s.minimum,
     // Too big for one day: someone looks first, then agrees the days.
     ...(minutes > longestDay ? walkthrough : { visit: 'clean' as const, minutes }),
   };

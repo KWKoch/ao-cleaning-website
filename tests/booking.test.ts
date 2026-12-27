@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest';
-import { parseRequest, type BookingRequest } from '../src/lib/booking/request';
+import { parseJob, parseRequest, type BookingRequest } from '../src/lib/booking/request';
 import { defaultSettings as s } from '../src/lib/booking/settings';
 import * as store from '../src/lib/booking/store';
 import { testEnv } from './db';
@@ -12,7 +12,7 @@ beforeEach(async () => { await db.batch([db.prepare('DELETE FROM bookings WHERE 
 
 const now = { date: '2027-01-01', minutes: 600 }; // a Friday
 const house = {
-  service: 'house-cleaning', sqft: '2000', bedrooms: '3', bathrooms: '2', pets: 'none', frequency: 'once', price: '250',
+  service: 'house-cleaning', sqft: '2000', bedrooms: '3', bathrooms: '2', pets: 'none', level: 'standard', frequency: 'once', price: '250-250',
   date: '2027-01-04', start: '480', name: 'Pat Example', email: 'pat@example.com', phone: '503 555 0100', address: '1 Main St', town: 'Salem',
 };
 const form = (values: Record<string, string | string[]>) => {
@@ -20,7 +20,12 @@ const form = (values: Record<string, string | string[]>) => {
   for (const [k, v] of Object.entries(values)) for (const x of [v].flat()) f.append(k, x);
   return f;
 };
-const parse = (over: Record<string, string | string[]> = {}, base: Record<string, string | string[]> = house) => parseRequest(form({ ...base, ...over }), s, now);
+type Values = Record<string, string | string[]>;
+const parse = (over: Values = {}, base: Values = house) => {
+  const f = form({ ...base, ...over });
+  const job = parseJob(f, s);
+  return job.ok ? parseRequest(f, job.value, now) : job;
+};
 const request = (over: Record<string, string | string[]> = {}): BookingRequest => {
   const r = parse(over);
   if (!r.ok) throw new Error(JSON.stringify(r.errors));
@@ -29,28 +34,28 @@ const request = (over: Record<string, string | string[]> = {}): BookingRequest =
 const book = async (over: Record<string, string | string[]> = {}, settings = s) => (await store.createBooking(db, settings, request(over), now))!;
 
 test('a good request is read and priced on the server', () => {
-  const r = request({ extras: ['oven'], price: '275' });
-  expect(r.estimate).toMatchObject({ price: 275 });
+  const r = request({ extras: ['oven'], price: '275-275' });
+  expect(r.estimate).toMatchObject({ low: 275 });
   expect(r.answers).toContainEqual(['Extras', 'Inside the oven']);
   expect(r.answers).toContainEqual(['Pets', 'No pets']);
 });
 
 test.each([
   ['sqft', { sqft: '20' }], ['sqft', { sqft: 'big' }], ['email', { email: 'nope' }], ['name', { name: ' ' }], ['phone', { phone: '12' }],
-  ['pets', { pets: 'dragon' }], ['date', { date: '2027-02-30' }], ['frequency', { frequency: 'hourly' }], ['extras', { extras: ['roof'] }], ['hours', { hours: 'x' }],
+  ['pets', { pets: 'dragon' }], ['date', { date: '2027-02-30' }], ['frequency', { frequency: 'hourly' }], ['extras', { extras: ['roof'] }], ['level', { level: 'sparkling' }],
 ])('a bad %s is refused', (field, over) => {
   const r = parse(over);
   expect(r.ok ? {} : r.errors).toHaveProperty(field);
 });
 
 test('a price that changed since the page was opened is not booked silently', () => {
-  const r = parse({ price: '200' });
+  const r = parse({ price: '200-200' });
   expect(r.ok ? {} : r.errors).toHaveProperty('price');
 });
 
 test('a move-out can’t be booked after its deadline, nor a listing clean on the photo day', () => {
-  const move = { ...house, service: 'move-out-cleaning', contents: 'empty', keys: 'Manager', price: '400' };
-  const listing = { ...house, service: 'real-estate-cleaning', agent: 'Lee 503', access: 'Lockbox', price: '335' };
+  const move = { ...house, service: 'move-out-cleaning', contents: 'empty', keys: 'Manager', price: '400-400' };
+  const listing = { ...house, service: 'real-estate-cleaning', agent: 'Lee 503', access: 'Lockbox', price: '335-335' };
   expect(parse({ deadline: '2027-01-04' }, move).ok).toBe(true);
   expect(parse({ deadline: '2027-01-03' }, move).ok).toBe(false);
   expect(parse({ photoDate: '2027-01-05' }, listing).ok).toBe(true);
@@ -107,7 +112,7 @@ test('a job can move to a free time but not onto another job', async () => {
 
 test('approving a weekly clean books the later visits, and clashes are left for the owner', async () => {
   const clash = await book({ date: '2027-01-11' });
-  const weekly = await book({ frequency: 'weekly', price: '215' });
+  const weekly = await book({ frequency: 'weekly', price: '215-215' });
   expect(await store.visits(db, weekly.id)).toHaveLength(1); // nothing held before approval
   await store.confirm(db, s, weekly.id, now);
   const all = await store.visits(db, weekly.id);
@@ -123,6 +128,16 @@ test('approving a weekly clean books the later visits, and clashes are left for 
   const left = (await store.visits(db, weekly.id)).filter((v) => v.status !== 'cancelled');
   expect(left.map((v) => v.date)).toEqual(['2027-01-04', '2027-01-11']);
   expect(await store.extendSeries(db, s, { date: '2027-02-08', minutes: 600 })).toEqual([]);
+});
+
+test('a series that starts with a deep clean goes on at the standard price and length', async () => {
+  const deep = await book({ level: 'deep', frequency: 'weekly', extras: ['oven'], price: '400-400' });
+  await store.confirm(db, s, deep.id, now);
+  const [first, second] = await store.visits(db, deep.id);
+  expect(first).toMatchObject({ price_low: 400, start_min: 480, end_min: 720 });
+  expect(second).toMatchObject({ price_low: 215, price_high: 215, start_min: 480, end_min: 630 });
+  expect(JSON.parse(second.answers)).toContainEqual(['Level of clean', 'Standard, after a deep first visit']);
+  expect(second.answers).not.toContain('Extras');
 });
 
 test('customers can cancel until the notice period', async () => {

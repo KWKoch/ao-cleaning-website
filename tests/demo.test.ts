@@ -20,6 +20,7 @@ test('links, pictures and scripts move under the demo address', () => {
     expect(html).toContain(part);
   assert.equal(demoStyle('src:url(/_astro/f.woff2)', '/concept'), 'src:url(/concept/_astro/f.woff2)');
   assert.equal(demoScript('location.href=`/careers/thanks`;fetch("/api/book")', '/concept'), 'location.href=`/concept/careers/thanks`;fetch("/concept/api/book")');
+  assert.equal(demoScript('go("/estimate/a")', '/concept'), 'go("/concept/estimate/a")');
 });
 
 test('every page looks like the finished site, stays out of search and never points at the live one', () => {

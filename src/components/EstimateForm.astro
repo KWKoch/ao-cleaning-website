@@ -1,0 +1,136 @@
+---
+import { env } from 'cloudflare:workers';
+import SamplePrices from './SamplePrices.astro';
+import { showcase } from '../data/showcase';
+import { site } from '../data/site';
+import { dollars } from '../lib/booking/display';
+import { MAX_PHOTOS } from '../lib/booking/request';
+import { extraLabels, services, type Field, type Service } from '../lib/booking/services';
+import { loadSettings } from '../lib/booking/store';
+import { TRAP_FIELD } from '../lib/server/limits';
+import '../styles/forms.css';
+// The estimate form, on /book and /book/<service>. Each service has its own set
+// of questions; the page's script shows only the ones for the chosen service.
+interface Props { service?: Service }
+const { service: chosen } = Astro.props;
+const s = await loadSettings(env.DB);
+const { daysOff: _daysOff, autoApprove: _auto, ...shared } = s;
+const optionText = (f: Field, value: string, label: string) => {
+  const off = f.name === 'frequency' && s.discounts[value as keyof typeof s.discounts];
+  return off ? `${label}, ${off}% off` : label;
+};
+---
+<form class="form page" id="estimate" novalidate data-settings={JSON.stringify(shared)}>
+  <header>
+    <h1>{chosen ? chosen.title : 'Get a price'}</h1>
+    <p>{chosen ? `${chosen.text} ` : ''}Answer a few questions to see a rough price now. Our estimator then sends you the final one.</p>
+    {!s.confirmed && <SamplePrices />}
+    <noscript><p class="error">This page needs JavaScript to show prices. You can also call us at {site.phone}.</p></noscript>
+  </header>
+
+  <div class="steps">
+    <label class="field">
+      What do you need cleaned?
+      <select name="service" autocomplete="off">
+        <option value="">Choose a service</option>
+        {services.map((x) => <option value={x.slug} selected={x === chosen}>{x.title}</option>)}
+      </select>
+    </label>
+
+    {services.map((x) => (
+      <fieldset data-service={x.slug} hidden={x !== chosen} disabled={x !== chosen} aria-label={x.title}>
+        <label class="field">
+          How big is it?
+          <select name="sqft" autocomplete="off">
+            <option value="">Choose a size</option>
+            {x.sizes.map((n) => <option value={n}>About {n.toLocaleString('en-US')} sq ft</option>)}
+          </select>
+          <span class="hint">A close guess is fine.</span>
+        </label>
+        {x.quick.map((f) => (
+          <label class="field">
+            {f.label}
+            <select name={f.name} autocomplete="off">
+              {f.name !== 'frequency' && <option value="">Choose one</option>}
+              {f.options!.map(([value, label]) => <option value={value}>{optionText(f, value, label)}</option>)}
+            </select>
+          </label>
+        ))}
+        {x.extras && (
+          <details>
+            <summary>Add extras (optional)</summary>
+            <div class="pills">
+              {Object.entries(extraLabels).map(([value, label]) => (
+                <label><input type="checkbox" name="extras" value={value} /><span>{label}, {dollars(s.extras[value as keyof typeof s.extras].price)}</span></label>
+              ))}
+            </div>
+          </details>
+        )}
+      </fieldset>
+    ))}
+
+    <div class="photos">
+      <p class="label" id="photos-label">Photos (optional)</p>
+      <p class="hint" id="photo-tip">Up to {MAX_PHOTOS}. They help our estimator get your price right.</p>
+      <ul id="previews"></ul>
+      <label class="button" id="add">Add photos<input type="file" accept="image/*" multiple aria-describedby="photo-tip" /></label>
+      <p class="hint" id="photo-status" role="status"></p>
+      <p class="field-error" id="photo-error" role="alert" hidden></p>
+    </div>
+
+    <label class="field">Your name<input name="name" autocomplete="name" maxlength="200" /></label>
+    <label class="field">Email or phone
+      <input name="contact" autocomplete="email" maxlength="200" />
+      <span class="hint">Where our estimator sends your final price.</span>
+    </label>
+    <label class="field">Anything else we should know? (optional)<textarea name="notes" maxlength="2000"></textarea></label>
+    <div class="trap" aria-hidden="true"><label>Leave this empty<input name={TRAP_FIELD} tabindex="-1" autocomplete="off" /></label></div>
+  </div>
+
+  <aside id="summary" aria-label="Your rough estimate">
+    <div aria-live="polite">
+      <p class="over">Rough estimate</p>
+      <p class="price" id="price">$ –</p>
+      <p id="price-note">Choose a service and a size to see it.</p>
+    </div>
+    <p class="error" id="problem" role="alert" hidden></p>
+    <button class="button primary" type="submit">{showcase ? 'See my estimate' : 'Send for a final price'}</button>
+    <p class="hint">Nothing to pay now. You can pick a time next. Only our estimator sees your photos, and we delete them after 6 months.</p>
+  </aside>
+  <a class="bar" id="bar" href="#summary" hidden>Rough estimate: <strong id="bar-price"></strong></a>
+</form>
+
+<style>
+  .page { max-width: 1040px; margin: 0 auto; padding: 48px var(--gutter) 96px; }
+  header { max-width: 60ch; margin-bottom: 32px; }
+  header h1 { margin-bottom: 16px; }
+  .steps { max-width: 560px; }
+  fieldset { margin-bottom: 0 !important; }
+  details { margin: 4px 0 28px; }
+  summary { margin-bottom: 14px; cursor: pointer; text-decoration: underline; }
+  .photos { margin: 8px 0 32px; }
+  .photos p { margin: 0 0 6px; }
+  .photos ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; margin: 12px 0; padding: 0; list-style: none; }
+  .photos ul:empty { display: none; }
+  .photos :global(li) { position: relative; aspect-ratio: 1; }
+  .photos :global(li button) { position: absolute; top: 0; right: 0; width: 44px; height: 44px; border: 0; background: #000; color: #fff; font: 1.25rem/1 sans-serif; cursor: pointer; }
+  #add { position: relative; margin-top: 6px; }
+  #add input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+  #add:focus-within { outline: 2px solid #000; outline-offset: 3px; }
+  aside { margin-top: 28px; padding: 24px; background: var(--cream); }
+  aside .over { margin: 0; }
+  aside .price { margin: 0; font: 400 2.25rem/1.15 'Tenor Sans', serif; }
+  aside .button { width: 100%; margin-top: 18px; }
+  aside .hint { margin-top: 12px; }
+  /* On phones the price box is below the form, so keep the price in view. */
+  .bar { position: sticky; bottom: 0; display: block; margin-top: 12px; padding: 12px 24px; border-top: 1px solid #000; background: #fff; text-decoration: none; }
+  @media (min-width: 900px) {
+    .bar { display: none; }
+    .page { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 0 72px; align-items: start; }
+    header { grid-column: 1 / -1; }
+    aside { position: sticky; top: 24px; margin-top: 0; }
+  }
+  .page :global(.field-error) { display: block; font-size: 0.875rem; color: #a3261b; }
+</style>
+
+<script src="../scripts/estimate.ts"></script>

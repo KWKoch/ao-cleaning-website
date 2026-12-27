@@ -1,5 +1,6 @@
 import { onClash, onReminder, type MailEnv } from '../booking/notify';
 import { addDays, localNow } from '../booking/schedule';
+import { KEEP_DAYS } from '../booking/estimates';
 import { extendSeries, loadSettings, type Booking } from '../booking/store';
 
 const REMIND_FROM = 9 * 60; // not before 9 a.m.
@@ -25,6 +26,7 @@ export async function hourly(env: MailEnv & { SITE_URL: string }, clock = new Da
 
   await db.batch([
     db.prepare("DELETE FROM emails WHERE created_at < datetime('now', '-90 days')"),
+    db.prepare("DELETE FROM estimates WHERE created_at < datetime('now', ?)").bind(`-${KEEP_DAYS} days`),
     db.prepare('DELETE FROM owner_sessions WHERE expires_at < unixepoch()'),
     db.prepare("DELETE FROM form_hits WHERE seen_at < datetime('now', '-2 days')"),
   ]);

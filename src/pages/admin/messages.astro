@@ -2,7 +2,7 @@
 import { env } from 'cloudflare:workers';
 import Admin from '../../layouts/Admin.astro';
 import AdminNotices from '../../components/AdminNotices.astro';
-import { TIME_ZONE } from '../../lib/booking/schedule';
+import { sentAt } from '../../lib/booking/display';
 export const prerender = false;
 
 if (Astro.request.method === 'POST') {
@@ -12,7 +12,6 @@ if (Astro.request.method === 'POST') {
 }
 interface Message { id: number; created_at: string; name: string; email: string; phone: string; interests: string; body: string; handled: number }
 const { results } = await env.DB.prepare('SELECT * FROM messages ORDER BY handled, id DESC LIMIT 200').all<Message>();
-const sent = (at: string) => new Date(`${at.replace(' ', 'T')}Z`).toLocaleString('en-US', { timeZone: TIME_ZONE, dateStyle: 'medium', timeStyle: 'short' });
 const groups = [{ title: 'New', items: results.filter((m) => !m.handled) }, { title: 'Done', items: results.filter((m) => m.handled) }];
 ---
 <Admin title="Messages">
@@ -24,7 +23,7 @@ const groups = [{ title: 'New', items: results.filter((m) => !m.handled) }, { ti
       {g.items.map((m) => (
         <article>
           <h3>{m.name}</h3>
-          <p>{sent(m.created_at)}{m.interests && `, interested in ${m.interests}`}</p>
+          <p>{sentAt(m.created_at)}{m.interests && `, interested in ${m.interests}`}</p>
           <p class="pre">{m.body}</p>
           <p><a href={`mailto:${m.email}`}>{m.email}</a>{m.phone && <>, <a href={`tel:${m.phone.replace(/[^\d+]/g, '')}`}>{m.phone}</a></>}</p>
           <form method="post">

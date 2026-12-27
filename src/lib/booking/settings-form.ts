@@ -22,24 +22,26 @@ export const settingsFields: { title: string; hint?: string; fields: SettingFiel
     fields: [
       f('hourlyRate', 'Rate for one cleaner for one hour', 1, 500, 0.01, '$'),
       f('minimum', 'Smallest price for a visit', 0, 5000, 1, '$'),
-      f('minimumHours', 'Fewest cleaner-hours when booking by the hour', 0.5, 20, 0.5, 'hours'),
     ],
   },
   {
     title: 'Square feet one cleaner cleans in an hour',
     hint: 'This turns the size of a space into hours. A smaller number means more hours and a higher price.',
     fields: [
-      f('speeds.house-cleaning', 'House cleaning', 20, 5000, 1, 'sq ft'),
+      f('speeds.house-cleaning', 'House cleaning, standard', 20, 5000, 1, 'sq ft'),
       f('speeds.move-out-cleaning', 'Move-out cleaning', 20, 5000, 1, 'sq ft'),
       f('speeds.real-estate-cleaning', 'Real estate listing', 20, 5000, 1, 'sq ft'),
+      f('deepTimes', 'A deep house clean, compared with a standard one', 1, 5, 0.05, 'times as long'),
     ],
   },
   {
-    title: 'Price ranges per square foot',
-    hint: 'Shown before a walkthrough.',
+    title: 'Price ranges per square foot, for one visit',
+    hint: 'Shown before a walkthrough. No visit costs less than your smallest price.',
     fields: [
-      f('ranges.construction-cleaning.low', 'Construction, from', 0.01, 20, 0.01, '$'),
-      f('ranges.construction-cleaning.high', 'Construction, to', 0.01, 20, 0.01, '$'),
+      f('ranges.construction-cleaning.low', 'Final construction clean, from', 0.01, 20, 0.01, '$'),
+      f('ranges.construction-cleaning.high', 'Final construction clean, to', 0.01, 20, 0.01, '$'),
+      f('ranges.construction-rough.low', 'Rough construction clean, from', 0.01, 20, 0.01, '$'),
+      f('ranges.construction-rough.high', 'Rough construction clean, to', 0.01, 20, 0.01, '$'),
       f('ranges.commercial-cleaning.low', 'Commercial, from', 0.01, 20, 0.01, '$'),
       f('ranges.commercial-cleaning.high', 'Commercial, to', 0.01, 20, 0.01, '$'),
     ],

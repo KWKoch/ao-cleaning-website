@@ -1,7 +1,9 @@
 import { site } from '../../data/site';
 import { sendEmail, type EmailEnv } from '../server/email';
-import { priceText } from './display';
+import { dollars, estimatePrice, priceText } from './display';
 import { formatDate, formatLength, formatTime } from './schedule';
+import type { EstimateRow } from './estimates';
+import { isEmail } from './request';
 import { findService, frequencyLabels } from './services';
 import type { Booking } from './store';
 
@@ -18,12 +20,13 @@ function details(b: Booking): string {
     `Where: ${b.address}, ${b.town}`,
     price && `Price: ${price}`,
     b.frequency !== 'once' && `Repeats: ${frequencyLabels[b.frequency]}`,
+    b.later_price !== null && `Each later visit: ${dollars(b.later_price)}`,
   ].filter(Boolean).join('\n');
 }
 
 const sign = `\n\n${site.name}\n${site.phone}`;
 
-const toCustomer = (env: MailEnv, b: Booking, subject: string, body: string) =>
+const toCustomer = (env: MailEnv, b: Pick<Booking, 'name' | 'email'>, subject: string, body: string) =>
   sendEmail(env, { to: b.email, replyTo: env.OWNER_EMAIL, subject, text: `Hi ${b.name.split(' ')[0]},\n\n${body}${sign}` });
 
 const toOwner = (env: MailEnv, b: Booking, origin: string, subject: string, intro: string) =>
@@ -77,3 +80,34 @@ export const onReminder = (env: MailEnv, b: Booking, origin: string) =>
 
 export const onClash = (env: MailEnv, b: Booking, origin: string) =>
   toOwner(env, b, origin, `Needs a new time: ${b.name}, ${formatDate(b.date)}`, 'A repeat visit clashes with another job or a day off. Please pick a new time for it.');
+
+/** What the customer asked about, one answer on each line. */
+const asked = (e: EstimateRow) => [
+  `Service: ${findService(e.service)!.title}`,
+  ...(JSON.parse(e.answers) as [string, string][]).map(([q, a]) => `${q}: ${a}`),
+  e.notes && `Notes: ${e.notes}`,
+].filter(Boolean).join('\n');
+
+/** A new estimate request. Customers who left a phone number hear from the estimator instead. */
+export async function onEstimate(env: MailEnv, e: EstimateRow, origin: string) {
+  const email = isEmail(e.contact) ? e.contact : undefined;
+  const rough = estimatePrice(e);
+  if (email) {
+    await toCustomer(env, { name: e.name, email }, `Your rough estimate: ${rough}`,
+      `Thanks for asking. Your rough estimate is ${rough}. We’ll look at your details and send you the final price.\n\n${asked(e)}\n\nSee it or pick a time here: ${origin}/estimate/${e.token}`);
+  }
+  await sendEmail(env, {
+    to: env.OWNER_EMAIL, replyTo: email, subject: `Estimate wanted: ${findService(e.service)!.title}, ${e.name}`,
+    text: [
+      'Someone is waiting for a final price.', asked(e), `Photos: ${e.photos}`, `Rough estimate they saw: ${rough}`,
+      `Customer: ${e.name}, ${e.contact}`, `See the photos and set the price: ${origin}/admin/estimates/${e.id}`,
+    ].join('\n\n'),
+  });
+}
+
+/** The estimator's price, for customers who left an email address. */
+export async function onPriced(env: MailEnv, e: EstimateRow, origin: string) {
+  if (!isEmail(e.contact)) return;
+  await toCustomer(env, { name: e.name, email: e.contact }, `Your price: ${estimatePrice(e)}`,
+    [`Your price for ${findService(e.service)!.title.toLowerCase()} is ${estimatePrice(e)}.`, e.reply, asked(e), `${e.booking_id ? 'See it' : 'Pick a time'} here: ${origin}/estimate/${e.token}`].filter(Boolean).join('\n\n'));
+}

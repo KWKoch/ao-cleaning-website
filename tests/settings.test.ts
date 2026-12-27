@@ -44,6 +44,6 @@ test.each([
 
 test('a range can’t end below where it starts', () => {
   const f = unchanged();
-  f.set('ranges.commercial-cleaning.high', '0.05');
+  f.set('ranges.commercial-cleaning.high', '0.02');
   expect(parseSettings(f, s).ok).toBe(false);
 });

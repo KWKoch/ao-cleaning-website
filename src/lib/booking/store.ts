@@ -31,6 +31,9 @@ export interface Booking {
   repeat_from: string | null;
   repeat_start: number | null;
   repeat_on: number;
+  /** Set when the first visit is a deep clean and the later ones aren't. */
+  later_price: number | null;
+  later_minutes: number | null;
   owner_note: string;
   reminded: number;
 }
@@ -99,8 +102,7 @@ export async function createBooking(db: D1Database, s: Settings, r: BookingReque
     service: r.service.slug, visit: e.visit, status: 'requested', date: r.date, start_min: r.start, end_min: r.start + e.minutes,
     name: r.name, email: r.email, phone: r.phone, address: r.address, town: r.town, notes: r.notes,
     answers: JSON.stringify(r.answers),
-    price_low: e.kind === 'fixed' ? e.price : e.kind === 'range' ? e.low : null,
-    price_high: e.kind === 'fixed' ? e.price : e.kind === 'range' ? e.high : null,
+    price_low: e.low, price_high: e.high, later_price: e.later?.price ?? null, later_minutes: e.later?.minutes ?? null,
     frequency: (r.job.frequency ?? 'once') as Frequency,
   });
   if (!booking || !auto) return booking;
@@ -142,6 +144,11 @@ export async function move(db: D1Database, s: Settings, id: number, date: string
   return false;
 }
 
+/** What the crew should read on the visits after a deep first one. */
+const laterAnswers = (answers: string) => JSON.stringify((JSON.parse(answers) as [string, string][])
+  .filter(([label]) => label !== 'Extras')
+  .map(([label, value]) => [label, label === 'Level of clean' ? 'Standard, after a deep first visit' : value]));
+
 /** Adds the repeat visits that now fall inside the booking window. Returns the new ones. */
 export async function extendSeries(db: D1Database, s: Settings, now: Moment, onlyId?: number): Promise<Booking[]> {
   const { results: firsts } = await db
@@ -153,13 +160,15 @@ export async function extendSeries(db: D1Database, s: Settings, now: Moment, onl
   for (const { last_no, id, token, created_at, crew, ...first } of firsts) {
     const step = frequencyDays[first.frequency as keyof typeof frequencyDays];
     const start = first.repeat_start!;
-    const end = start + first.end_min - first.start_min;
+    const end = start + (first.later_minutes ?? first.end_min - first.start_min);
     for (let no = (last_no ?? 0) + 1; ; no++) {
       const date = addDays(first.repeat_from!, no * step);
       if (daysBetween(now.date, date) > s.windowDays) break;
       if (date <= now.date) continue;
       const row: Row = {
         ...first, date, start_min: start, end_min: end, status: 'confirmed', series_id: id, series_no: no,
+        price_low: first.later_price ?? first.price_low, price_high: first.later_price ?? first.price_high,
+        answers: first.later_minutes === null ? first.answers : laterAnswers(first.answers),
         repeat_on: 0, repeat_from: null, repeat_start: null, reminded: 0, owner_note: '',
       };
       const visit = (isOpen(s, date, start, end) && (await insertIfFree(db, s, row))) || (await insertUnplaced(db, row));

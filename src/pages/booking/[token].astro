@@ -4,7 +4,7 @@ import Base from '../../layouts/Base.astro';
 import CallToFinish from '../../components/CallToFinish.astro';
 import { showcase } from '../../data/showcase';
 import { site } from '../../data/site';
-import { priceText } from '../../lib/booking/display';
+import { dollars, priceText } from '../../lib/booking/display';
 import { onCancelledByCustomer } from '../../lib/booking/notify';
 import { formatDate, formatLength, formatTime, localNow } from '../../lib/booking/schedule';
 import { findService, frequencyLabels } from '../../lib/booking/services';
@@ -52,7 +52,7 @@ const unsent = showcase && b.status === 'requested';
       <div><dt>When</dt><dd>{formatDate(b.date)} at {formatTime(b.start_min)}, about {formatLength(b.end_min - b.start_min)}</dd></div>
       {b.frequency !== 'once' && <div><dt>Repeats</dt><dd>{frequencyLabels[b.frequency]}</dd></div>}
       <div><dt>Where</dt><dd>{b.address}, {b.town}</dd></div>
-      {price && <div><dt>Price</dt><dd>{price}</dd></div>}
+      {price && <div><dt>Price</dt><dd>{price}{!b.series_id && b.later_price !== null && `, then ${dollars(b.later_price)} for each later visit`}</dd></div>}
     </dl>
     {unsent ? null : customerCanCancel(s, b, now) ? (
       <details>
@@ -61,7 +61,7 @@ const unsent = showcase && b.status === 'requested';
         <form method="post"><button class="button">Yes, cancel it</button></form>
       </details>
     ) : active && <p>To change or cancel this booking now, call us at <a href={`tel:+1${site.phone.replace(/\D/g, '')}`}>{site.phone}</a>.</p>}
-    {!active && b.status !== 'needs_time' && <p><a class="button" href={`/book/${b.service}`}>Book another time</a></p>}
+    {!active && b.status !== 'needs_time' && <p><a class="button" href={`/book/${b.service}`}>Get a new price</a></p>}
   </div>
 </Base>
 

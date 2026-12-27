@@ -5,13 +5,14 @@ import server from 'site-server';
 import { SESSION_COOKIE, signIn } from '../src/lib/server/auth';
 import { demoPage } from './page';
 import { addSamples, toForm } from './sample';
+import { SAMPLE_PHOTOS } from './photos';
 import { env, state, useDatabase } from './workers';
 
 declare const BUILD: string;
 const worker = self as any;
 const { origin, pathname } = new URL(worker.registration.scope);
 const base = pathname.replace(/\/$/, '');
-const onRequest = /^\/(book|booking|admin|api|demo-reset)(\/|$)/;
+const onRequest = /^\/(book|booking|estimate|admin|api|demo-reset)(\/|$)/;
 
 // Saved in this browser only, so the demo survives the browser stopping it.
 const store = <T>(use: (s: IDBObjectStore) => IDBRequest): Promise<T> => new Promise((resolve, reject) => {
@@ -54,6 +55,7 @@ async function startOver() {
   await addSamples(
     (path, values) => ask(path, values && { method: 'POST', body: toForm(values) }),
     async () => (await env.DB.prepare('SELECT id FROM applications ORDER BY rowid').all<{ id: string }>()).results.map((r) => r.id),
+    await Promise.all(SAMPLE_PHOTOS.map(async (name) => new File([await (await fetch(`${base}/sample/${name}`)).blob()], name, { type: 'image/jpeg' }))),
   );
 }
 
@@ -95,10 +97,13 @@ async function answer(request: Request, path: string, body: ArrayBuffer | null):
   const out = new Headers(response.headers);
   const { status } = response;
   const place = out.get('Location');
-  if (place) return to(new URL(place, origin).pathname);
+  if (place) {
+    const next = new URL(place, origin);
+    return to(next.pathname + next.search);
+  }
   const type = out.get('Content-Type') ?? '';
   if (type.includes('text/html')) return new Response(demoPage(await response.text(), { origin, base }), { status, headers: out });
-  if (path === '/api/book') {
+  if (path === '/api/book' || path === '/api/estimate') {
     const result = await response.json() as { url?: string };
     if (result.url) result.url = base + result.url;
     return Response.json(result, { status });

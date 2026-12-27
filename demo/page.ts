@@ -8,7 +8,7 @@ export const demoStyle = (css: string, base: string) => css.replace(/url\((["']?
 
 /** Addresses written inside scripts. */
 export const demoScript = (js: string, base: string) =>
-  js.replace(/(["'`])\/(?=(_astro|api|admin|book|booking|careers)\b)/g, `$1${base}/`);
+  js.replace(/(["'`])\/(?=(_astro|api|admin|book|booking|careers|estimate)\b)/g, `$1${base}/`);
 
 const starter = (base: string) =>
   `<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('${base}/demo.js').catch(function(){})</script>`;
@@ -35,7 +35,7 @@ export function demoPage(html: string, { origin, base }: DemoAddress): string {
 export const starting = (base: string) => `<section style="padding:12vh var(--gutter) 24vh;text-align:center">
 <h1 id="page-title">We can’t find that page</h1><p id="page-text">Try <a href="${base}/services">our services</a>, or <a href="${base}/contact">contact us</a>.</p></section>
 <script>
-if (/^\\/(book|booking|admin|api|demo-reset)(\\/|$)/.test(location.pathname.slice(${base.length}))) {
+if (/^\\/(book|booking|estimate|admin|api|demo-reset)(\\/|$)/.test(location.pathname.slice(${base.length}))) {
   var say = function (title, text) {
     document.getElementById('page-title').textContent = title;
     document.getElementById('page-text').textContent = text;
