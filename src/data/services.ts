@@ -112,6 +112,5 @@ export const services: Service[] = [
 
 export const servicePath = (slug: string) => `/services/${slug}`;
 
-// Where every "Get a quote" button goes. Point this at the booking page once
-// it is ready.
-export const bookingHref = (_slug?: string) => '/contact';
+// Where every "Get a quote" button goes.
+export const bookingHref = (slug?: string) => (slug ? `/book/${slug}` : '/book');

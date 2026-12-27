@@ -1,0 +1,47 @@
+---
+import { env } from 'cloudflare:workers';
+import Admin from '../../layouts/Admin.astro';
+import AdminNotices from '../../components/AdminNotices.astro';
+import { TIME_ZONE } from '../../lib/booking/schedule';
+export const prerender = false;
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  await env.DB.prepare('UPDATE messages SET handled = ? WHERE id = ?').bind(form.get('handled') === '1' ? 1 : 0, Number(form.get('id'))).run();
+  return Astro.redirect('/admin/messages', 303);
+}
+interface Message { id: number; created_at: string; name: string; email: string; phone: string; interests: string; body: string; handled: number }
+const { results } = await env.DB.prepare('SELECT * FROM messages ORDER BY handled, id DESC LIMIT 200').all<Message>();
+const sent = (at: string) => new Date(`${at.replace(' ', 'T')}Z`).toLocaleString('en-US', { timeZone: TIME_ZONE, dateStyle: 'medium', timeStyle: 'short' });
+const groups = [{ title: 'New', items: results.filter((m) => !m.handled) }, { title: 'Done', items: results.filter((m) => m.handled) }];
+---
+<Admin title="Messages">
+  <AdminNotices />
+  {!results.length && <p>No messages yet. Anything sent from the contact form shows up here.</p>}
+  {groups.filter((g) => g.items.length).map((g) => (
+    <section>
+      <h2>{g.title}</h2>
+      {g.items.map((m) => (
+        <article>
+          <h3>{m.name}</h3>
+          <p>{sent(m.created_at)}{m.interests && `, interested in ${m.interests}`}</p>
+          <p class="pre">{m.body}</p>
+          <p><a href={`mailto:${m.email}`}>{m.email}</a>{m.phone && <>, <a href={`tel:${m.phone.replace(/[^\d+]/g, '')}`}>{m.phone}</a></>}</p>
+          <form method="post">
+            <input type="hidden" name="id" value={m.id} />
+            <button class="link" name="handled" value={m.handled ? '0' : '1'}>{m.handled ? 'Mark as new' : 'Mark as done'}</button>
+          </form>
+        </article>
+      ))}
+    </section>
+  ))}
+</Admin>
+
+<style>
+  section { margin: 32px 0; }
+  h2 { font-size: 1.375rem; margin-bottom: 12px; }
+  h3 { font-size: 1.0625rem; }
+  article { padding: 18px 0; border-top: 1px solid #c9c4bd; }
+  article p { margin: 6px 0; overflow-wrap: anywhere; }
+  .pre { white-space: pre-wrap; max-width: 70ch; }
+</style>

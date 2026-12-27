@@ -1,24 +1,26 @@
 # AO Cleaning Company website
 
-A copy of https://www.aocleaningco.com/ (December 2026), rebuilt from Squarespace as a static [Astro](https://astro.build) site.
+A rebuild of https://www.aocleaningco.com/ (December 2026) in [Astro](https://astro.build), with online prices, booking and an owner's area. It runs on Cloudflare Workers, with a Cloudflare D1 database.
 
 ```sh
 npm install
-npm run dev      # http://localhost:4321
-npm run build    # static files in dist/
+cp .dev.vars.example .dev.vars   # local owner password
+npm run dev                      # http://localhost:4321, owner pages at /admin
+npm test && npm run check
+npm run build
 ```
 
-- `src/pages/`: Home, Services, About and Contact, at the same addresses as the original. `/home` redirects to `/`, and the old services address, `/services-content`, to `/services`. Use permanent (301) redirects for both when the host is chosen.
-- `src/data/site.ts`: phone, email, menu and the home page service list.
-- `src/data/services.ts`: the five service pages. `bookingHref` sets where their "Get a quote" buttons go.
-- `src/layouts/Base.astro`: page titles, share picture and the business data search engines read. Pass `noindex` for private pages, and leave them out of the sitemap in `astro.config.mjs`.
-- `src/styles/global.css`: type sizes, colours and the page grid.
-- `src/assets/`: the photos used on the original site.
+## Prices and calendar
 
-## Different from the original
+**The prices are placeholders until the owner confirms them.** They come from the growth plan's assumptions; the prices for extras are a guess at the time each takes. The owner changes prices, hours, days off and towns at `/admin/settings`. The site says "Sample prices" until she ticks "These are my real prices" there.
 
-- **Contact form:** Squarespace's form service did not come with the copy. Sending opens the visitor's email app with the message filled in, addressed to the company. Replace this with a real form service before launch.
-- The empty Squarespace cart page and the reCAPTCHA badge are left out.
+- `src/lib/booking/settings.ts`: the starting values.
+- `src/lib/booking/services.ts`: what each service asks the customer.
+- `src/lib/booking/pricing.ts`: size or hours to price. The page and the server both use it.
+- `src/lib/booking/schedule.ts`, `store.ts`: free times and saving bookings. A time is checked and taken in one database statement, so it can't be booked twice.
+- `src/lib/booking/notify.ts`: every email about a booking.
+
+House cleaning, move-outs and listing cleans are booked at a fixed price. Construction and commercial show a range and book a walkthrough, and so does any job too long for one day. Repeat visits are added once the owner approves the first one.
 
 ## Hiring
 
@@ -26,3 +28,17 @@ npm run build    # static files in dist/
 - **Applications:** the form on `/careers/<job>` posts to `/api/applications`. It saves the answers, stores the optional résumé privately, and emails the owner and the applicant.
 - **Applicant board:** `/admin/hiring`, behind the owner sign-in.
 - Don't add questions about age, birth or school dates, criminal history or past pay. Oregon [limits when employers can ask](https://oregon.gov/boli/workers/Pages/hiring-discrimination.aspx).
+
+## Shared pieces
+
+- `src/middleware.ts`: only the signed-in owner gets anything under `/admin`.
+- `src/lib/server/`: sign-in, email (Resend), private files, form limits and the hourly job (reminders, repeat visits, clearing old records).
+- `migrations/`: database changes. The site applies new files itself when it starts.
+- `src/pages/`: Home, Services, About and Contact keep the original addresses or redirect to the new ones.
+
+## Going live
+
+1. `npm run deploy` with a Cloudflare account. It creates the database and file store.
+2. Set two secrets: `OWNER_PASSWORD` (long and random) and `RESEND_API_KEY`. Without the second, bookings still work but no email is sent.
+3. In `cloudflare.config.ts`, set `SITE_URL` to the address in use (reminder emails link to it), and `EMAIL_FROM` to an address on a domain verified in Resend.
+4. Clear any test bookings before pointing the real domain here.

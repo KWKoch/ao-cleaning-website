@@ -1,0 +1,59 @@
+---
+import { env } from 'cloudflare:workers';
+import Admin from '../../layouts/Admin.astro';
+import AdminNotices from '../../components/AdminNotices.astro';
+import BookingRow from '../../components/BookingRow.astro';
+import { addDays, formatDate, localNow } from '../../lib/booking/schedule';
+import type { Booking } from '../../lib/booking/store';
+export const prerender = false;
+
+const today = localNow().date;
+const list = async (where: string, ...values: string[]) =>
+  (await env.DB.prepare(`SELECT * FROM bookings WHERE ${where}`).bind(...values).all<Booking>()).results;
+const [waiting, clashes, upcoming, past] = await Promise.all([
+  list("status = 'requested' ORDER BY date, start_min"),
+  list("status = 'needs_time' AND date >= ? ORDER BY date", today),
+  list("status = 'confirmed' AND date >= ? ORDER BY date, start_min", today),
+  list("((status = 'confirmed' AND date < ?1) OR status IN ('declined', 'cancelled')) AND date > ?2 ORDER BY date DESC, start_min DESC LIMIT 100", today, addDays(today, -90)),
+]);
+const byDay = [...new Set(upcoming.map((b) => b.date))].map((date) => ({ date, jobs: upcoming.filter((b) => b.date === date) }));
+const dayName = (date: string) => (date === today ? 'Today' : date === addDays(today, 1) ? 'Tomorrow' : formatDate(date));
+---
+<Admin title="Bookings">
+  <AdminNotices />
+  {waiting.length > 0 && (
+    <section>
+      <h2>Waiting for your answer</h2>
+      <ul>{waiting.map((b) => <BookingRow booking={b} showDate />)}</ul>
+    </section>
+  )}
+  {clashes.length > 0 && (
+    <section>
+      <h2>Needs a new time</h2>
+      <p>These repeat visits clash with another job or a day off.</p>
+      <ul>{clashes.map((b) => <BookingRow booking={b} showDate />)}</ul>
+    </section>
+  )}
+  <section>
+    <h2>Coming up</h2>
+    {!byDay.length && <p>Nothing booked yet. Bookings you approve show up here.</p>}
+    {byDay.map(({ date, jobs }) => (
+      <h3>{dayName(date)}</h3>
+      <ul>{jobs.map((b) => <BookingRow booking={b} />)}</ul>
+    ))}
+  </section>
+  {past.length > 0 && (
+    <details>
+      <summary>Past, declined and cancelled</summary>
+      <ul>{past.map((b) => <BookingRow booking={b} showDate showStatus={b.status !== 'confirmed'} />)}</ul>
+    </details>
+  )}
+</Admin>
+
+<style>
+  section { margin: 36px 0; }
+  h2 { margin-bottom: 12px; font-size: 1.375rem; }
+  h3 { margin: 22px 0 6px; font-size: 1.0625rem; }
+  ul { margin: 0; padding: 0; }
+  summary { cursor: pointer; margin-bottom: 12px; }
+</style>

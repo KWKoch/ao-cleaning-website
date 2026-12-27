@@ -1,0 +1,133 @@
+---
+import { env } from 'cloudflare:workers';
+import Admin from '../../../layouts/Admin.astro';
+import { priceText, statusLabels } from '../../../lib/booking/display';
+import * as notify from '../../../lib/booking/notify';
+import { formatDate, formatLength, formatTime, isDate, localNow } from '../../../lib/booking/schedule';
+import { findService, frequencyLabels } from '../../../lib/booking/services';
+import * as store from '../../../lib/booking/store';
+export const prerender = false;
+
+const id = Number(Astro.params.id);
+let b = Number.isInteger(id) ? await store.getById(env.DB, id) : null;
+if (!b) return new Response('Booking not found', { status: 404 });
+
+const origin = Astro.url.origin;
+const now = localNow();
+let error = '';
+if (Astro.request.method === 'POST') {
+  const s = await store.loadSettings(env.DB);
+  const form = await Astro.request.formData();
+  const action = form.get('action');
+  let done = false;
+  if (action === 'approve') {
+    done = await store.confirm(env.DB, s, id, now);
+    if (done) await notify.onConfirmed(env, { ...b, status: 'confirmed' }, origin);
+  } else if (action === 'decline') {
+    done = await store.decline(env.DB, id);
+    if (done) await notify.onDeclined(env, b, origin);
+  } else if (action === 'cancel') {
+    done = await store.cancel(env.DB, id);
+    if (done) await notify.onCancelledByOwner(env, b);
+  } else if (action === 'stop') {
+    await store.stopRepeats(env.DB, b.series_id ?? b.id, now.date);
+    await notify.onRepeatsStopped(env, b);
+    done = true;
+  } else if (action === 'move') {
+    const date = String(form.get('date'));
+    const [h, m] = String(form.get('time')).split(':').map(Number);
+    if (!isDate(date) || date < now.date || !Number.isInteger(h * 60 + m)) error = 'Pick a day from today on, and a time.';
+    else if (await store.move(env.DB, s, id, date, h * 60 + m)) {
+      done = true;
+      const moved = (await store.getById(env.DB, id))!;
+      if (moved.status === 'confirmed') await notify.onMoved(env, moved, origin);
+    } else error = 'That time clashes with another job or its travel time. Pick another.';
+  } else if (action === 'note') {
+    await env.DB.prepare('UPDATE bookings SET owner_note = ? WHERE id = ?').bind(String(form.get('note') ?? '').slice(0, 2000), id).run();
+    done = true;
+  }
+  if (done) return Astro.redirect(Astro.url.pathname, 303);
+  error ||= 'This booking changed in the meantime. Here is how it looks now.';
+  b = (await store.getById(env.DB, id))!;
+}
+
+const service = findService(b.service)!;
+const firstId = b.series_id ?? b.id;
+const first = b.series_id ? (await store.getById(env.DB, firstId))! : b;
+const others = b.frequency === 'once' ? [] : (await store.visits(env.DB, firstId)).filter((v) => v.id !== id && v.date >= now.date && v.status !== 'cancelled');
+const answers = JSON.parse(b.answers) as [string, string][];
+const open = b.status === 'requested' || b.status === 'confirmed' || b.status === 'needs_time';
+const time = `${String(Math.floor(b.start_min / 60)).padStart(2, '0')}:${String(b.start_min % 60).padStart(2, '0')}`;
+const price = priceText(b);
+---
+<Admin title={`${service.title}${b.visit === 'walkthrough' ? ' walkthrough' : ''}`}>
+  {error && <p class="error" role="alert">{error}</p>}
+  <p class="status">{statusLabels[b.status]}</p>
+  <p class="when">{formatDate(b.date)}, {formatTime(b.start_min)} to {formatTime(b.end_min)}</p>
+
+  {b.status === 'requested' && (
+    <form method="post" class="actions">
+      <button class="button primary" name="action" value="approve">Approve</button>
+      <button class="button" name="action" value="decline">Decline</button>
+      <span>The customer gets an email either way.</span>
+    </form>
+  )}
+
+  <dl>
+    <div><dt>Customer</dt><dd>{b.name}<br /><a href={`tel:${b.phone.replace(/[^\d+]/g, '')}`}>{b.phone}</a><br /><a href={`mailto:${b.email}`}>{b.email}</a></dd></div>
+    <div><dt>Where</dt><dd><a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${b.address}, ${b.town}, OR`)}`} target="_blank" rel="noreferrer">{b.address}, {b.town}</a></dd></div>
+    {price && <div><dt>Price</dt><dd>{price}</dd></div>}
+    <div><dt>Time needed</dt><dd>{formatLength(b.end_min - b.start_min)}</dd></div>
+    {answers.map(([q, a]) => <div><dt>{q}</dt><dd>{a}</dd></div>)}
+    {b.notes && <div><dt>Notes</dt><dd class="pre">{b.notes}</dd></div>}
+  </dl>
+
+  {others.length > 0 && (
+    <details>
+      <summary>{others.length} other {others.length === 1 ? 'visit' : 'visits'} ({frequencyLabels[b.frequency].toLowerCase()})</summary>
+      <ul>{others.map((v) => <li><a href={`/admin/bookings/${v.id}`}>{formatDate(v.date)}, {formatTime(v.start_min)}</a>{v.status === 'needs_time' && ' (needs a new time)'}</li>)}</ul>
+    </details>
+  )}
+
+  <form method="post" class="form">
+    <label class="field">Your notes <span class="hint">Only you see these.</span><textarea name="note" maxlength="2000">{b.owner_note}</textarea></label>
+    <button class="button" name="action" value="note">Save notes</button>
+  </form>
+
+  {open && (
+    <details open={b.status === 'needs_time' || !!error}>
+      <summary>Move to another time</summary>
+      <form method="post" class="form row">
+        <label class="field">Day<input type="date" name="date" value={b.date} min={now.date} required /></label>
+        <label class="field">Start time<input type="time" name="time" value={time} step="900" required /></label>
+        <div><button class="button" name="action" value="move">Move</button></div>
+      </form>
+      {b.frequency !== 'once' && <p>This moves only this visit.</p>}
+    </details>
+  )}
+  {(b.status === 'confirmed' || b.status === 'needs_time') && (
+    <details>
+      <summary>Cancel</summary>
+      <form method="post" class="actions">
+        <button class="button" name="action" value="cancel">Cancel this visit</button>
+        {!!first.repeat_on && <button class="button" name="action" value="stop">Stop all repeat visits from today</button>}
+        <span>The customer gets an email.</span>
+      </form>
+    </details>
+  )}
+</Admin>
+
+<style>
+  .status { margin: 0; }
+  .when { margin: 4px 0 24px; font: 400 1.375rem/1.3 'Tenor Sans', serif; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center; }
+  dl { margin: 28px 0; border-bottom: 1px solid #c9c4bd; }
+  dl div { display: grid; gap: 0 24px; padding: 11px 0; border-top: 1px solid #c9c4bd; }
+  dt { color: #55524e; }
+  dd { margin: 0; overflow-wrap: anywhere; }
+  .pre { white-space: pre-wrap; }
+  @media (min-width: 600px) { dl div { grid-template-columns: 14em 1fr; } }
+  details { margin: 24px 0; }
+  summary { cursor: pointer; text-decoration: underline; margin-bottom: 14px; }
+  .row { max-width: 560px; align-items: center; }
+</style>

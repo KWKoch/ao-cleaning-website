@@ -1,0 +1,71 @@
+---
+import { env } from 'cloudflare:workers';
+import Base from '../../layouts/Base.astro';
+import { site } from '../../data/site';
+import { priceText } from '../../lib/booking/display';
+import { onCancelledByCustomer } from '../../lib/booking/notify';
+import { formatDate, formatLength, formatTime, localNow } from '../../lib/booking/schedule';
+import { findService, frequencyLabels } from '../../lib/booking/services';
+import { cancel, customerCanCancel, getByToken, loadSettings } from '../../lib/booking/store';
+import '../../styles/forms.css';
+export const prerender = false;
+
+// The address is the customer's key to this booking, so keep it out of search
+// results, shared caches and other sites' logs.
+Astro.response.headers.set('X-Robots-Tag', 'noindex');
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+Astro.response.headers.set('Referrer-Policy', 'no-referrer');
+
+let b = await getByToken(env.DB, Astro.params.token!);
+if (!b) return new Response('Booking not found', { status: 404 });
+const s = await loadSettings(env.DB);
+const now = localNow();
+if (Astro.request.method === 'POST') {
+  if (customerCanCancel(s, b, now) && (await cancel(env.DB, b.id))) await onCancelledByCustomer(env, { ...b, status: 'cancelled' }, Astro.url.origin);
+  return Astro.redirect(Astro.url.pathname, 303);
+}
+const heading = {
+  requested: 'We got your request', confirmed: 'You’re booked', needs_time: 'We’re finding you a new time',
+  declined: 'We couldn’t take this booking', cancelled: 'This booking is cancelled',
+}[b.status];
+const intro = {
+  requested: `We’re holding this time for you. We’ll email ${b.email} once it’s confirmed.`,
+  confirmed: 'See you then.',
+  needs_time: 'This visit clashes with another job. We’ll be in touch to agree a new time.',
+  declined: 'Please try another time, or call us.',
+  cancelled: 'We’d be glad to see you another time.',
+}[b.status];
+const price = priceText(b);
+const service = findService(b.service)!;
+const active = b.status === 'requested' || b.status === 'confirmed';
+---
+<Base title="Your booking — AO Cleaning Company" description="Your booking with AO Cleaning Company.">
+  <div class="page">
+    <h1>{heading}</h1>
+    <p>{intro}</p>
+    <dl>
+      <div><dt>Service</dt><dd>{service.title}{b.visit === 'walkthrough' && ' walkthrough'}</dd></div>
+      <div><dt>When</dt><dd>{formatDate(b.date)} at {formatTime(b.start_min)}, about {formatLength(b.end_min - b.start_min)}</dd></div>
+      {b.frequency !== 'once' && <div><dt>Repeats</dt><dd>{frequencyLabels[b.frequency]}</dd></div>}
+      <div><dt>Where</dt><dd>{b.address}, {b.town}</dd></div>
+      {price && <div><dt>Price</dt><dd>{price}</dd></div>}
+    </dl>
+    {customerCanCancel(s, b, now) ? (
+      <details>
+        <summary>Cancel this booking</summary>
+        <p>{b.frequency === 'once' ? 'This frees the time for someone else.' : `This cancels only this visit. To stop all repeat visits, call us at ${site.phone}.`}</p>
+        <form method="post"><button class="button">Yes, cancel it</button></form>
+      </details>
+    ) : active && <p>To change or cancel this booking now, call us at <a href={`tel:+1${site.phone.replace(/\D/g, '')}`}>{site.phone}</a>.</p>}
+    {!active && b.status !== 'needs_time' && <p><a class="button" href={`/book/${b.service}`}>Book another time</a></p>}
+  </div>
+</Base>
+
+<style>
+  .page { max-width: 760px; margin: 0 auto; padding: 48px var(--gutter) 96px; }
+  h1 { margin-bottom: 16px; }
+  dl { margin: 32px 0; border-bottom: 1px solid #000; }
+  dl div { display: grid; grid-template-columns: 7em 1fr; padding: 12px 0; border-top: 1px solid #000; }
+  dd { margin: 0; }
+  summary { cursor: pointer; text-decoration: underline; }
+</style>
