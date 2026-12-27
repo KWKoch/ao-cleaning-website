@@ -1,6 +1,6 @@
-# Publishes the concept demo to GitHub Pages (Settings > Pages > Source must be
-# "GitHub Actions"). See "Concept demo" in the README.
-name: Publish the concept demo
+# Publishes the showcase copy to GitHub Pages (Settings > Pages > Source must be
+# "GitHub Actions"). See "Showcase copy" in the README.
+name: Publish the showcase copy
 on:
   push:
     branches: [main]
