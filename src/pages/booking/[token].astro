@@ -1,6 +1,8 @@
 ---
 import { env } from 'cloudflare:workers';
 import Base from '../../layouts/Base.astro';
+import CallToFinish from '../../components/CallToFinish.astro';
+import { showcase } from '../../data/showcase';
 import { site } from '../../data/site';
 import { priceText } from '../../lib/booking/display';
 import { onCancelledByCustomer } from '../../lib/booking/notify';
@@ -38,11 +40,13 @@ const intro = {
 const price = priceText(b);
 const service = findService(b.service)!;
 const active = b.status === 'requested' || b.status === 'confirmed';
+// In the showcase copy a new request never reaches the company.
+const unsent = showcase && b.status === 'requested';
 ---
 <Base title="Your booking — AO Cleaning Company" description="Your booking with AO Cleaning Company.">
   <div class="page">
-    <h1>{heading}</h1>
-    <p>{intro}</p>
+    <h1>{unsent ? 'One last step' : heading}</h1>
+    {unsent ? <CallToFinish>Your request hasn’t reached us yet. To book this visit, please get in touch.</CallToFinish> : <p>{intro}</p>}
     <dl>
       <div><dt>Service</dt><dd>{service.title}{b.visit === 'walkthrough' && ' walkthrough'}</dd></div>
       <div><dt>When</dt><dd>{formatDate(b.date)} at {formatTime(b.start_min)}, about {formatLength(b.end_min - b.start_min)}</dd></div>
@@ -50,7 +54,7 @@ const active = b.status === 'requested' || b.status === 'confirmed';
       <div><dt>Where</dt><dd>{b.address}, {b.town}</dd></div>
       {price && <div><dt>Price</dt><dd>{price}</dd></div>}
     </dl>
-    {customerCanCancel(s, b, now) ? (
+    {unsent ? null : customerCanCancel(s, b, now) ? (
       <details>
         <summary>Cancel this booking</summary>
         <p>{b.frequency === 'once' ? 'This frees the time for someone else.' : `This cancels only this visit. To stop all repeat visits, call us at ${site.phone}.`}</p>

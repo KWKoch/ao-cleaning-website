@@ -3,6 +3,7 @@ import Base from '../../layouts/Base.astro';
 import Narrow from '../../components/Narrow.astro';
 import DraftNote from '../../components/DraftNote.astro';
 import { openJobs, payRange } from '../../data/jobs';
+import { showcase } from '../../data/showcase';
 import { site } from '../../data/site';
 const draft = openJobs.some((j) => !j.confirmed);
 ---
@@ -11,7 +12,7 @@ const draft = openJobs.some((j) => !j.confirmed);
   description="Join AO Cleaning Company, a family-founded cleaning company in Salem, Oregon. See open jobs, pay and hours, and apply from your phone."
   noindex={draft}
 >
-  {draft && <DraftNote />}
+  {draft && !showcase && <DraftNote />}
   <Narrow>
     <h1>Work with us</h1>
     <p>AO Cleaning Co. was founded by five sisters, and we are growing. We look for honest, careful people, and we teach the rest.</p>

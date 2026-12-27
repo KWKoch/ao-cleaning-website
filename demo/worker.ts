@@ -120,6 +120,6 @@ worker.addEventListener('fetch', (event: any) => {
   queue = result.catch(() => {});
   event.respondWith(result.catch((e) => {
     console.error(e);
-    return new Response('The demo hit a problem. Go back and try again.', { status: 500, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+    return new Response('Something went wrong. Please go back and try again.', { status: 500, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
   }));
 });

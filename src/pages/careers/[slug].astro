@@ -4,6 +4,7 @@ import Narrow from '../../components/Narrow.astro';
 import DraftNote from '../../components/DraftNote.astro';
 import ApplicationForm from '../../components/ApplicationForm.astro';
 import { openJobs, payRange, type Job } from '../../data/jobs';
+import { showcase } from '../../data/showcase';
 import { jobPosting } from '../../lib/hiring/job-posting';
 export const prerender = true;
 export const getStaticPaths = () => openJobs.map((job) => ({ params: { slug: job.slug }, props: { job } }));
@@ -17,7 +18,7 @@ const posting = jobPosting(job);
   noindex={!job.confirmed}
   schema={posting ? [posting] : []}
 >
-  {!job.confirmed && <DraftNote />}
+  {!job.confirmed && !showcase && <DraftNote />}
   <Narrow>
     <h1>{job.title}</h1>
     <p>{job.summary}</p>

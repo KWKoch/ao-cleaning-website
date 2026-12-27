@@ -10,22 +10,22 @@ npm test && npm run check
 npm run build
 ```
 
-## Concept demo
+## Showcase copy
 
-The site is a concept for now, not the live site. The demo is meant for https://kwkoch.github.io/ao-cleaning-website/, and `.github/workflows/demo.yml` publishes it there after every merge to `main`.
+The site is a concept for now, not the live site. A copy that looks finished is published at https://kwkoch.github.io/ao-cleaning-website/ by `.github/workflows/demo.yml` after every merge to `main`. It is marked `noindex`.
 
-GitHub Pages can't run server code, so the demo runs the real server code inside the visitor's browser (a service worker, with SQLite as the database). Booking, the forms and the owner pages all work on made-up customers. Nothing is sent, and what a visitor types is saved only in their own browser. Every page says it's a demo and is marked `noindex`.
+GitHub Pages can't run server code, so the copy runs the real server code inside the visitor's browser (a service worker, with SQLite as the database). Booking, the forms and the owner pages (`/admin`, no password) all work on made-up customers. Nothing is sent, and what a visitor types is saved only in their own browser. So the last step of each form asks people to call or email. `/demo-reset` puts the made-up data back.
 
 ```sh
 npm run demo                               # into demo-dist/, for the address above
 npm run demo -- https://example.com/path   # for another address
 ```
 
-- `demo/build.ts`: turns the normal build into the demo. `demo/page.ts` adds the banner and fixes links.
+- `demo/build.ts`: turns the normal build into the demo. `demo/page.ts` fixes links and adds `noindex`.
 - `demo/worker.ts`: answers bookings, forms and owner pages. `demo/sample.ts` holds the made-up data.
 - `demo/workers.ts`, `demo/database.ts`: stand in for Cloudflare's database and file store.
 
-Nothing under `src/` knows about the demo. The full version below is unchanged.
+`src/data/showcase.ts` is the switch: it hides the draft notes and changes the last step of each form. The normal build leaves it off.
 
 ## Prices and calendar
 
