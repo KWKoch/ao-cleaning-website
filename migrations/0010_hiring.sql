@@ -14,8 +14,7 @@ CREATE TABLE applications (
   transportation TEXT NOT NULL,
   about TEXT NOT NULL,
   resume_key TEXT,
-  resume_name TEXT,
-  resume_type TEXT
+  resume_name TEXT
 );
 CREATE INDEX applications_created ON applications (created_at);
 CREATE INDEX applications_email ON applications (email, job);

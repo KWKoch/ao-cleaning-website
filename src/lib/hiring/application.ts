@@ -1,9 +1,9 @@
 import { openJobs } from '../../data/jobs.ts';
+import { isTrapped } from '../server/limits';
 import * as options from './options.ts';
 
 export const MAX_RESUME_BYTES = 5 * 1024 * 1024;
 
-export interface Resume { name: string; type: string; bytes: Uint8Array }
 export interface Application {
   job: string;
   firstName: string;
@@ -16,7 +16,7 @@ export interface Application {
   experience: string;
   transportation: string;
   about: string;
-  resume: Resume | null;
+  resume: File | null;
 }
 export type Errors = Partial<Record<keyof Application, string>>;
 export type Result = { ok: true; value: Application } | { ok: false; spam: boolean; errors: Errors };
@@ -69,8 +69,7 @@ export async function parseApplication(form: FormData): Promise<Result> {
     else value.resume = resume;
   }
 
-  // A field people can't see. Only bots fill it in.
-  const spam = Boolean(form.get('website'));
+  const spam = isTrapped(form);
   if (spam || Object.keys(errors).length) return { ok: false, spam, errors };
   return { ok: true, value };
 }
@@ -81,7 +80,7 @@ const kinds = [
   { ext: 'doc', type: 'application/msword', magic: [0xd0, 0xcf, 0x11, 0xe0] },
 ];
 
-async function readResume(file: File): Promise<Resume | string> {
+async function readResume(file: File): Promise<File | string> {
   if (file.size > MAX_RESUME_BYTES) return 'Please choose a file under 5 MB.';
   const kind = kinds.find((k) => file.name.toLowerCase().endsWith(`.${k.ext}`));
   const bytes = new Uint8Array(await file.arrayBuffer());
@@ -89,5 +88,5 @@ async function readResume(file: File): Promise<Resume | string> {
   if (!kind || !kind.magic.every((b, i) => bytes[i] === b)) return 'Please choose a PDF or Word file.';
   const base = file.name.split(/[/\\]/).pop()!.replace(/\.[^.]+$/, '');
   const safe = base.replace(/[^\p{L}\p{N} _-]/gu, '').trim().slice(0, 80) || 'resume';
-  return { name: `${safe}.${kind.ext}`, type: kind.type, bytes };
+  return new File([bytes], `${safe}.${kind.ext}`, { type: kind.type });
 }

@@ -1,7 +1,7 @@
-import test from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { jobPosting } from './job-posting.ts';
-import { jobs } from '../../data/jobs.ts';
+import { jobPosting } from '../src/lib/hiring/job-posting.ts';
+import { jobs } from '../src/data/jobs.ts';
 
 const job = { ...jobs[0], confirmed: true, open: true };
 

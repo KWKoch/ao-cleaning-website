@@ -1,6 +1,6 @@
-import test from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { applicantReply, ownerAlert } from './emails.ts';
+import { applicantReply, ownerAlert } from '../src/lib/hiring/emails.ts';
 
 const a = {
   id: 'abc', job: 'cleaner', firstName: 'Maria', lastName: 'Lopez', phone: '5035550142', email: 'maria@example.com', town: 'Keizer',

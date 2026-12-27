@@ -1,0 +1,39 @@
+---
+import { env } from 'cloudflare:workers';
+import Admin from '../../../layouts/Admin.astro';
+import { jobTitle } from '../../../lib/hiring/emails';
+import { shortDate } from '../../../lib/hiring/dates';
+import { listApplications, stages } from '../../../lib/hiring/store';
+export const prerender = false;
+const applications = await listApplications(env.DB);
+---
+<Admin title="Applicants">
+  {applications.length === 0 && <p class="note">No applications yet. When someone applies on the <a href="/careers">careers page</a>, you get an email and they appear here under New.</p>}
+  <div class="board">
+    {stages.map((stage) => {
+      const list = applications.filter((a) => a.stage === stage);
+      return (
+        <section>
+          <h2>{stage} <span>{list.length}</span></h2>
+          {list.map((a) => (
+            <a class="card" href={`/admin/hiring/${a.id}`}>
+              <strong>{a.firstName} {a.lastName}</strong>
+              <span>{jobTitle(a.job)}, {a.town}</span>
+              <span>Applied {shortDate(a.createdAt)}</span>
+            </a>
+          ))}
+        </section>
+      );
+    })}
+  </div>
+</Admin>
+
+<style>
+  .board { display: grid; gap: 28px 20px; margin-top: 24px; }
+  @media (min-width: 640px) { .board { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 960px) { .board { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  h2 { display: flex; justify-content: space-between; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #000; font-size: 1.25rem; }
+  .card { display: block; margin-bottom: 10px; padding: 14px 16px; background: var(--cream); text-decoration: none; overflow-wrap: anywhere; }
+  .card:hover { outline: 1px solid #000; }
+  .card span { display: block; font-size: 0.875rem; }
+</style>

@@ -2,8 +2,9 @@ import { jobs } from '../../data/jobs.ts';
 import { site } from '../../data/site.ts';
 import type { SavedApplication } from './store.ts';
 
-type Details = Omit<SavedApplication, 'createdAt' | 'stage' | 'resumeKey' | 'resumeType'>;
-const jobTitle = (slug: string) => jobs.find((j) => j.slug === slug)?.title ?? slug;
+type Details = Omit<SavedApplication, 'createdAt' | 'stage' | 'resumeKey'>;
+export const REPLY_SUBJECT = `We have your application, ${site.name}`;
+export const jobTitle = (slug: string) => jobs.find((j) => j.slug === slug)?.title ?? slug;
 
 export function ownerAlert(a: Details, origin: string) {
   return {
@@ -31,7 +32,7 @@ export function ownerAlert(a: Details, origin: string) {
 export function applicantReply(a: Details) {
   const name = /^[\p{L}\p{M}'’-]{1,30}( [\p{L}\p{M}'’-]{1,20})?$/u.test(a.firstName) ? ` ${a.firstName}` : '';
   return {
-    subject: `We have your application, ${site.name}`,
+    subject: REPLY_SUBJECT,
     text: [
       `Hi${name},`,
       '',

@@ -19,3 +19,10 @@ npm run build    # static files in dist/
 
 - **Contact form:** Squarespace's form service did not come with the copy. Sending opens the visitor's email app with the message filled in, addressed to the company. Replace this with a real form service before launch.
 - The empty Squarespace cart page and the reCAPTCHA badge are left out.
+
+## Hiring
+
+- **Jobs:** `src/data/jobs.ts` holds each job's pay, hours, towns and duties. They are placeholders until the owner agrees them. Then set `confirmed: true`, which removes the draft note, lets search engines list the page and adds Google's job markup. Set `open: false` to take a job down.
+- **Applications:** the form on `/careers/<job>` posts to `/api/applications`. It saves the answers, stores the optional résumé privately, and emails the owner and the applicant.
+- **Applicant board:** `/admin/hiring`, behind the owner sign-in.
+- Don't add questions about age, birth or school dates, criminal history or past pay. Oregon [limits when employers can ask](https://oregon.gov/boli/workers/Pages/hiring-discrimination.aspx).

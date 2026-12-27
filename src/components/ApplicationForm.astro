@@ -1,23 +1,24 @@
 ---
+import '../styles/forms.css';
 import type { Job } from '../data/jobs';
 import { site } from '../data/site';
 import * as options from '../lib/hiring/options';
 interface Props { job: Job }
 const { job } = Astro.props;
 ---
-<form action="/api/applications" method="post" enctype="multipart/form-data" data-application data-phone={site.phone}>
+<form class="form" action="/api/applications" method="post" enctype="multipart/form-data" data-application data-phone={site.phone}>
   <input type="hidden" name="job" value={job.slug} />
   <p class="trap" aria-hidden="true"><label>Leave this empty<input name="website" tabindex="-1" autocomplete="off" /></label></p>
 
-  <div class="pair">
-    <label>First name<input name="firstName" autocomplete="given-name" maxlength="80" required /></label>
-    <label>Last name<input name="lastName" autocomplete="family-name" maxlength="80" required /></label>
+  <div class="row">
+    <label class="field">First name<input name="firstName" autocomplete="given-name" maxlength="80" required /></label>
+    <label class="field">Last name<input name="lastName" autocomplete="family-name" maxlength="80" required /></label>
   </div>
-  <div class="pair">
-    <label>Phone<input name="phone" type="tel" autocomplete="tel" maxlength="30" required /></label>
-    <label>Email<input name="email" type="email" autocomplete="email" maxlength="254" required /></label>
+  <div class="row">
+    <label class="field">Phone<input name="phone" type="tel" autocomplete="tel" maxlength="30" required /></label>
+    <label class="field">Email<input name="email" type="email" autocomplete="email" maxlength="254" required /></label>
   </div>
-  <label>Town you live in<input name="town" autocomplete="address-level2" maxlength="80" required /></label>
+  <label class="field">Town you live in<input name="town" autocomplete="address-level2" maxlength="80" required /></label>
 
   <fieldset data-field="days">
     <legend>Days you can work</legend>
@@ -28,73 +29,37 @@ const { job } = Astro.props;
     <div class="pills">{options.times.map((v) => <label><input type="checkbox" name="times" value={v} /><span>{v}</span></label>)}</div>
   </fieldset>
 
-  <label>Cleaning experience
+  <label class="field">Cleaning experience
     <select name="experience" required>
       <option value="">Choose one</option>
       {options.experience.map((v) => <option>{v}</option>)}
     </select>
   </label>
-  <label>How would you get to jobs?
+  <label class="field">How would you get to jobs?
     <select name="transportation" required>
       <option value="">Choose one</option>
       {options.transportation.map((v) => <option>{v}</option>)}
     </select>
   </label>
-  <label>Anything you’d like us to know <i>(optional)</i><textarea name="about" maxlength="2000"></textarea></label>
-  <label>Résumé <i>(optional)</i>
+  <label class="field">Anything you’d like us to know <i>(optional)</i><textarea name="about" maxlength="2000"></textarea></label>
+  <label class="field">Résumé <i>(optional)</i>
     <input name="resume" type="file" accept=".pdf,.doc,.docx" aria-describedby="resume-hint" />
   </label>
   <p class="hint" id="resume-hint">PDF or Word, up to 5 MB. Please leave out your birth date and school dates.</p>
 
-  <button type="submit">Send application</button>
+  <button class="button primary" type="submit">Send application</button>
   <p class="status" role="alert" hidden></p>
-  <p class="hint">We use your answers only to consider you for work at {site.name}. To ask for a change to the application or interview because of a disability, or to have your details deleted, email <a href={`mailto:${site.email}`}>{site.email}</a>.</p>
+  <p class="hint privacy">We use your answers only to consider you for work at {site.name}. To ask for a change to the application or interview because of a disability, or to have your details deleted, email <a href={`mailto:${site.email}`}>{site.email}</a>.</p>
 </form>
 
 <style>
-  form { line-height: 1.5; }
-  .trap { position: absolute; left: -9999px; }
-  fieldset { margin: 0 0 24px; padding: 0; border: 0; min-width: 0; }
-  legend { padding: 0; margin-bottom: 8px; }
-  label { display: block; margin-bottom: 24px; }
   i { margin-left: 5px; font-size: 0.875rem; font-style: normal; opacity: 0.7; }
-  .pair { display: flex; flex-wrap: wrap; gap: 0 20px; }
-  .pair label { flex: 1 1 200px; min-width: 0; }
-  input:not([type='checkbox']), select, textarea {
-    display: block;
-    width: 100%;
-    min-height: 44px;
-    padding: 8px 0;
-    border: 0;
-    border-bottom: 1px solid #767472;
-    border-radius: 0;
-    background: transparent;
-    color: inherit;
-    font: 1rem/1.5 'Pontano Sans', sans-serif;
-  }
-  textarea { height: 104px; resize: vertical; }
-  .pills { display: flex; flex-wrap: wrap; gap: 10px; }
-  .pills label { position: relative; margin: 0; cursor: pointer; }
-  .pills input { position: absolute; opacity: 0; }
-  .pills span { display: block; padding: 9px 14px; border: 1px solid #767472; }
-  .pills input:checked + span { background: #000; border-color: #000; color: #fff; }
-  .pills input:focus-visible + span { outline: 2px solid #000; outline-offset: 3px; }
-  .hint { margin: -12px 0 28px; font-size: 0.875rem; }
-  button + .status + .hint { margin: 24px 0 0; }
-  button {
-    min-height: 48px;
-    padding: 0 40px;
-    border: 2px solid #000;
-    border-radius: 0;
-    background: #000;
-    color: #fff;
-    font: inherit;
-    cursor: pointer;
-  }
-  button:disabled { opacity: 0.6; cursor: wait; }
-  .status, form :global(.error) { color: #a3200d; }
+  .hint { margin: -8px 0 28px; }
+  button { min-width: 200px; }
+  .status, form :global(.problem) { color: #a3261b; }
   .status { margin: 16px 0 0; }
-  form :global(.error) { display: block; margin-top: 6px; font-size: 0.875rem; }
+  .privacy { margin: 24px 0 0; }
+  form :global(.problem) { display: block; margin-top: 6px; font-size: 0.875rem; }
 </style>
 
 <script>
@@ -104,7 +69,7 @@ const { job } = Astro.props;
     const idle = button.textContent;
 
     const showErrors = (errors: Record<string, string>) => {
-      form.querySelectorAll('.error').forEach((e) => e.remove());
+      form.querySelectorAll('.problem').forEach((e) => e.remove());
       form.querySelectorAll('[aria-invalid]').forEach((e) => {
         e.removeAttribute('aria-invalid');
         if (e.getAttribute('aria-describedby')?.startsWith('error-')) e.removeAttribute('aria-describedby');
@@ -113,7 +78,7 @@ const { job } = Astro.props;
       for (const [name, message] of Object.entries(errors)) {
         const input = form.querySelector<HTMLElement>(`[name="${name}"]:not([type=hidden])`);
         if (!input) continue;
-        const note = Object.assign(document.createElement('span'), { className: 'error', id: `error-${name}`, textContent: message });
+        const note: any = Object.assign(document.createElement('span'), { className: 'problem', id: `error-${name}`, textContent: message });
         (input.closest('[data-field]') ?? input.closest('label'))!.append(note);
         input.setAttribute('aria-invalid', 'true');
         input.setAttribute('aria-describedby', note.id);
@@ -140,9 +105,9 @@ const { job } = Astro.props;
           location.href = '/careers/thanks';
           return;
         }
-        const { errors = {} } = await res.json();
+        const { errors = {} } = await res.json<{ errors?: Record<string, string> }>();
         showErrors(errors);
-        status.textContent = errors.job ?? (Object.keys(errors).length ? 'Please fix the answers marked above, then send again.' : 'Your application was not sent. Please try again.');
+        status.textContent = res.status === 429 ? 'Too many tries. Please wait an hour, then try again.' : errors.job ?? (Object.keys(errors).length ? 'Please fix the answers marked above, then send again.' : 'Your application was not sent. Please try again.');
       } catch {
         status.textContent = 'Your application was not sent. Check your connection and try again, or call us at ' + form.dataset.phone + '.';
       }

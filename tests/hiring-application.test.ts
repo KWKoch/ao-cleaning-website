@@ -1,6 +1,6 @@
-import test from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { MAX_RESUME_BYTES, parseApplication } from './application.ts';
+import { MAX_RESUME_BYTES, parseApplication } from '../src/lib/hiring/application.ts';
 
 const valid: [string, string][] = [
   ['job', 'cleaner'],
@@ -37,7 +37,7 @@ test('a complete application is accepted and tidied', async () => {
 
 test('each required answer is reported when missing', async () => {
   for (const k of ['firstName', 'lastName', 'phone', 'email', 'town', 'days', 'times', 'experience', 'transportation'])
-    assert.ok((await errorsFor({ [k]: null }))[k], k);
+    assert.ok(k in (await errorsFor({ [k]: null })), k);
 });
 
 test('a badly formed email or short phone number is rejected', async () => {

@@ -6,12 +6,22 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "test": "node --test 'src/**/*.test.ts'"
+    "check": "astro check",
+    "test": "vitest run",
+    "deploy": "cf deploy"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.8",
     "@fontsource/pontano-sans": "^6.0.0",
     "@fontsource/tenor-sans": "^6.0.0",
     "astro": "^7.5.3"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@astrojs/cloudflare": "^15.0.0",
+    "cf": "^1.4.0",
+    "miniflare": "^5.20261217.1",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
   }
 }
