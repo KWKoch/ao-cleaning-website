@@ -34,6 +34,20 @@ test('every page looks like the finished site, stays out of search and never poi
   expect(html).not.toContain('ld+json');
 });
 
+test('a page opened without https moves to https, where booking can run', () => {
+  const code = page('').match(/<script>(if\(location\.protocol.*?)<\/script>/)?.[1];
+  assert.ok(code);
+  const visit = (href: string) => {
+    let to = '';
+    const { protocol, hostname } = new URL(href);
+    new Function('location', code)({ protocol, hostname, href, replace: (next: string) => { to = next; } });
+    return to;
+  };
+  assert.equal(visit('http://site.example/concept/book?a=1#b'), 'https://site.example/concept/book?a=1#b');
+  assert.equal(visit('https://site.example/concept/book'), '');
+  assert.equal(visit('http://localhost:4000/concept/book'), '');
+});
+
 let SQL: Awaited<ReturnType<typeof initSqlJs>>;
 let db: ReturnType<typeof openDatabase>;
 beforeEach(async () => {

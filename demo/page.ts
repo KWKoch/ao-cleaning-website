@@ -13,6 +13,9 @@ export const demoScript = (js: string, base: string) =>
 const starter = (base: string) =>
   `<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('${base}/demo.js').catch(function(){})</script>`;
 
+// Service workers need https, and GitHub can forward visitors to plain http.
+const secure = `<script>if(location.protocol==='http:'&&location.hostname!=='localhost')location.replace(location.href.replace('http:','https:'))</script>`;
+
 export function demoPage(html: string, { origin, base }: DemoAddress): string {
   const page = html
     .replace(/<script type="application\/ld\+json">.*?<\/script>/gs, '')
@@ -20,7 +23,7 @@ export function demoPage(html: string, { origin, base }: DemoAddress): string {
     .replace(/(\s(?:href|src|action|formaction)=")\/(?!\/)/g, `$1${base}/`)
     .replace(/(\ssrcset=")([^"]*)/g, (_, start, list) => start + list.replace(/(^|,\s*)\/(?!\/)/g, `$1${base}/`))
     .replaceAll(`content="${REAL_SITE}/`, `content="${origin}${base}/`)
-    .replace('<head>', '<head><meta name="robots" content="noindex, nofollow">');
+    .replace('<head>', '<head><meta name="robots" content="noindex, nofollow">' + secure);
   return demoScript(demoStyle(page, base), base)
     .replace('</body>', `${starter(base)}</body>`);
 }
