@@ -21,7 +21,7 @@ body {
   font: 400 1rem/1.5 'Pontano Sans', sans-serif;
   -webkit-font-smoothing: antialiased;
 }
-h1, h2, h3, .site-title {
+h1, h2, h3, .as-h2, .site-title {
   margin: 0;
   font-family: 'Tenor Sans', serif;
   font-weight: 400;
@@ -31,6 +31,9 @@ h1, h2, h3, .site-title {
 h1 { font-size: calc(3 * var(--step) + 1rem); line-height: 1.056; }
 h2 { font-size: calc(1.8 * var(--step) + 1rem); line-height: 1.1136; }
 h3 { font-size: calc(1.2 * var(--step) + 1rem); line-height: 1.1424; }
+/* Heading looks for text at another heading level. */
+.as-h1 { font-size: calc(3 * var(--step) + 1rem); line-height: 1.056; }
+.as-h2 { font-size: calc(1.8 * var(--step) + 1rem); line-height: 1.1136; }
 p { margin: 1rem 0; }
 p:first-child { margin-top: 0; }
 p:last-child { margin-bottom: 0; }
