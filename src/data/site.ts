@@ -5,6 +5,7 @@ export const site = {
 };
 
 export const nav = [
+  { label: 'Book', href: '/book' },
   { label: 'Services', href: '/services-content' },
   { label: 'About', href: '/about' },
   { label: 'Contact', href: '/contact' },
@@ -34,4 +35,4 @@ export const homeServices = [
   },
 ];
 
-export const interests = ['Move Outs', 'Construction', 'Real Estate', 'Commercial', 'Other'];
+export const interests = ['Residential', 'Move Outs', 'Construction', 'Real Estate', 'Commercial', 'Other'];

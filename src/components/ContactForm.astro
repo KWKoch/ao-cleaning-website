@@ -1,29 +1,29 @@
 ---
 import { interests, site } from '../data/site';
+import { TRAP_FIELD } from '../lib/server/limits';
 interface Props { submitLabel?: string }
 const { submitLabel = 'Send' } = Astro.props;
 ---
-<!-- Squarespace's form service does not come with the copy, so for now this
-     opens the visitor's email app with the message filled in. -->
-<form action={`mailto:${site.email}`} method="post" enctype="text/plain" data-email={site.email}>
+<form action="/api/contact" method="post" data-contact>
   <fieldset>
     <legend>Name</legend>
     <div class="names">
-      <label class="small">First Name <i>(required)</i><input name="First name" autocomplete="given-name" required /></label>
-      <label class="small">Last Name <i>(required)</i><input name="Last name" autocomplete="family-name" required /></label>
+      <label class="small">First Name <i>(required)</i><input name="first" autocomplete="given-name" maxlength="100" required /></label>
+      <label class="small">Last Name <i>(required)</i><input name="last" autocomplete="family-name" maxlength="100" required /></label>
     </div>
   </fieldset>
-  <label>Phone<input name="Phone" type="tel" autocomplete="tel" /></label>
-  <label>Email <i>(required)</i><input name="Email" type="email" autocomplete="email" required /></label>
-  <label>Message <i>(required)</i><textarea name="Message" required></textarea></label>
+  <label>Phone<input name="phone" type="tel" autocomplete="tel" maxlength="40" /></label>
+  <label>Email <i>(required)</i><input name="email" type="email" autocomplete="email" maxlength="200" required /></label>
+  <label>Message <i>(required)</i><textarea name="message" maxlength="5000" required></textarea></label>
   <fieldset>
     <legend>I am interested in:</legend>
     <div class="pills">
-      {interests.map((i) => <label><input type="checkbox" name="Interested in" value={i} /><span>{i}</span></label>)}
+      {interests.map((i) => <label><input type="checkbox" name="interest" value={i} /><span>{i}</span></label>)}
     </div>
   </fieldset>
+  <div class="trap" aria-hidden="true"><label>Leave this empty<input name={TRAP_FIELD} tabindex="-1" autocomplete="off" /></label></div>
   <button type="submit">{submitLabel}</button>
-  <p role="status" hidden>Your email app should now be open with your message ready to send. If it isn’t, email us at <a href={`mailto:${site.email}`}>{site.email}</a>.</p>
+  <p role="status" data-phone={site.phone}></p>
 </form>
 
 <style>
@@ -48,6 +48,7 @@ const { submitLabel = 'Send' } = Astro.props;
     font: 1rem/1.5 'Pontano Sans', sans-serif;
   }
   textarea { height: 104px; resize: vertical; }
+  .trap { position: absolute; left: -9999px; }
   .pills { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 20px; }
   .pills label { position: relative; margin: 0; font-size: 0.875rem; cursor: pointer; }
   .pills input { position: absolute; opacity: 0; }
@@ -70,18 +71,22 @@ const { submitLabel = 'Send' } = Astro.props;
 </style>
 
 <script>
-  document.querySelectorAll<HTMLFormElement>('form[data-email]').forEach((form) => {
-    form.addEventListener('submit', (e) => {
+  document.querySelectorAll<HTMLFormElement>('form[data-contact]').forEach((form) => {
+    const button = form.querySelector('button')!;
+    const status = form.querySelector<HTMLElement>('[role=status]')!;
+    form.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const data = new FormData(form);
-      const body = [...new Set(data.keys())]
-        .map((k) => [k, data.getAll(k).filter(Boolean).join(', ')])
-        .filter(([, v]) => v)
-        .map(([k, v]) => `${k}: ${v}`)
-        .join('\r\n');
-      const subject = `Website inquiry from ${data.get('First name')} ${data.get('Last name')}`;
-      location.href = `mailto:${form.dataset.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-      form.querySelector<HTMLElement>('[role=status]')!.hidden = false;
+      button.disabled = true;
+      status.textContent = 'Sending…';
+      try {
+        const res = await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' } });
+        const { error } = await res.json() as { error?: string };
+        status.textContent = error ?? 'Thank you. We got your message and will be in touch shortly.';
+        if (!error) form.reset();
+      } catch {
+        status.textContent = `Your message didn’t go through. Please try again, or call ${status.dataset.phone}.`;
+      }
+      button.disabled = false;
     });
   });
 </script>

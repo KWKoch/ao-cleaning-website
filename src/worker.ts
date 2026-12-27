@@ -1,4 +1,6 @@
 import { handle } from '@astrojs/cloudflare/handler';
+import { hourly } from './lib/server/hourly';
+import { databaseReady } from './lib/server/migrate';
 
 export default {
   async fetch(request, env, ctx) {
@@ -7,5 +9,9 @@ export default {
     // same for the static pages).
     if (new URL(request.url).hostname.endsWith('.workers.dev')) response.headers.set('X-Robots-Tag', 'noindex');
     return response;
+  },
+  async scheduled(_event, env) {
+    await databaseReady(env.DB);
+    await hourly(env);
   },
 } satisfies ExportedHandler<Cloudflare.Env>;

@@ -6,7 +6,7 @@ export async function underLimit(
 ): Promise<boolean> {
   const bucket = Math.floor(Date.now() / 60000 / windowMinutes);
   const row = await db
-    .prepare(`INSERT INTO form_hits (key, bucket, hits) VALUES (?, ?, 1)
+    .prepare(`INSERT INTO form_hits (key, bucket, hits, seen_at) VALUES (?, ?, 1, CURRENT_TIMESTAMP)
               ON CONFLICT (key, bucket) DO UPDATE SET hits = hits + 1 RETURNING hits`)
     .bind(`${kind}:${await sha256(address)}`, bucket)
     .first<{ hits: number }>();
