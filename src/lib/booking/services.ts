@@ -22,10 +22,10 @@ export interface Service {
   extras?: boolean;
   /** Square feet to choose from. */
   sizes: number[];
-  /** Asked for the rough price, after the size. Keep this short. */
+  /** Asked first, after the size. Keep this short. */
   quick: Field[];
-  /** Asked when the customer picks a time. */
-  visit: Field[];
+  /** Asked when the customer picks a time. Missing where nobody books online: those end with their details. */
+  visit?: Field[];
   photoTip: string;
 }
 
@@ -45,6 +45,7 @@ export const sizeField: Field = { name: 'sqft', label: 'Square feet', type: 'num
 const homes = [750, 1000, 1250, 1500, 1750, 2000, 2500, 3000, 3500, 4000, 5000, 6000];
 const workplaces = [1000, 2000, 3000, 5000, 7500, 10000, 15000, 20000, 30000, 50000];
 
+const address: Field = { name: 'address', label: 'Address of the space', type: 'text' };
 const bathrooms: Field = { name: 'bathrooms', label: 'Bathrooms', type: 'number', min: 0, max: 30 };
 
 export const services: Service[] = [
@@ -90,28 +91,25 @@ export const services: Service[] = [
   },
   {
     slug: 'construction-cleaning', title: 'Construction cleaning',
-    text: 'Rough and final cleans. See a price range, then book a walkthrough.',
+    text: 'Rough and final cleans, for builders and remodels.',
     sizes: workplaces,
     quick: [
       { name: 'stage', label: 'Which clean', type: 'select', options: [['final', 'Final clean, ready to move in'], ['rough', 'Rough clean, while work goes on']] },
-    ],
-    visit: [
       { name: 'finishDate', label: 'When will building work finish?', type: 'date' },
-      { name: 'siteContact', label: 'Site contact’s name and phone', type: 'text' },
+      address,
     ],
     photoTip: 'Photos matter most here: dust, debris, windows and floors decide the price.',
   },
   {
     slug: 'commercial-cleaning', title: 'Commercial cleaning',
-    text: 'Offices, studios and shared spaces. See a price range, then book a walkthrough.',
+    text: 'Offices, studios and shared spaces.',
     sizes: workplaces,
     quick: [
       { name: 'space', label: 'Type of space', type: 'select', options: [['office', 'Office'], ['studio', 'Studio'], ['shop', 'Shop'], ['shared', 'Shared building space'], ['other', 'Something else']] },
       frequency,
-    ],
-    visit: [
       { name: 'restrooms', label: 'Restrooms', type: 'number', min: 0, max: 100 },
       { name: 'afterHours', label: 'Can we clean after hours?', type: 'select', options: [['yes', 'Yes'], ['no', 'No, only during the day'], ['unsure', 'Not sure yet']] },
+      address,
     ],
     photoTip: 'Photos matter most here: restrooms, kitchens and floors decide the price.',
   },

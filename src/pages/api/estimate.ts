@@ -12,12 +12,12 @@ export const POST: APIRoute = async ({ request, url, clientAddress }) => {
   const form = await request.formData();
   if (isTrapped(form)) return Response.json({ url: '/book' });
 
-  const parsed = await parseEstimate(form, await loadSettings(env.DB));
+  const parsed = await parseEstimate(form);
   if (!parsed.ok) return Response.json({ errors: parsed.errors }, { status: 422 });
   if (!(await underLimit(env.DB, 'estimate', clientAddress, 10, 60))) {
     return Response.json({ errors: { form: 'That’s a lot of requests in one hour. Please call us instead.' } }, { status: 429 });
   }
-  const estimate = await createEstimate(env, parsed.value);
+  const estimate = await createEstimate(env, parsed.value, await loadSettings(env.DB));
   await onEstimate(env, estimate, url.origin);
   return Response.json({ url: `/estimate/${estimate.token}` });
 };

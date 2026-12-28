@@ -29,24 +29,24 @@ npm run demo -- https://example.com/path   # for another address
 
 ## Prices and calendar
 
-**The prices are placeholders until the owner confirms them.** The hourly rate and speeds come from the growth plan's assumptions, the extras are a guess at the time each takes, and the deep clean and per-square-foot rates were set from other companies' prices in December 2026. The owner changes prices, hours, days off and towns at `/admin/settings`. The site says "Sample prices" until she ticks "These are my real prices" there.
+**The prices are placeholders until the owner confirms them.** The hourly rate and speeds come from the growth plan's assumptions, the extras are a guess at the time each takes, and the deep clean and per-square-foot rates were set from other companies' prices in December 2026. The owner changes prices, hours, days off and towns at `/admin/settings`. Customers never see the rough figure these give: it is only for the owner.
 
 - `src/lib/booking/settings.ts`: the starting values.
-- `src/lib/booking/services.ts`: what each service asks, first for the rough price and then for the visit.
-- `src/lib/booking/pricing.ts`: size and level of clean to price. The page and the server both use it.
+- `src/lib/booking/services.ts`: what each service asks, first about the job and then for the visit. A service without visit questions isn't booked online.
+- `src/lib/booking/pricing.ts`: size and level of clean to our own rough figure, and to the time a visit needs.
 - `src/lib/booking/estimates.ts`: estimate requests, their photos and the estimator's final price.
 - `src/lib/booking/schedule.ts`, `store.ts`: free times and saving bookings. A time is checked and taken in one database statement, so it can't be booked twice.
 - `src/lib/booking/notify.ts`: every email about a booking.
 
 How a customer gets a price:
 
-1. `/book` (or `/book/<service>`), which also slides open over any page from the "Get an estimate" button (`EstimatePanel.astro`): service, size, level of clean, optional photos, a name and an email or phone. The rough price shows as they answer.
-2. The request lands in `/admin/estimates` with its photos, and the owner gets an email. The estimator sets the final price. Customers who left an email get it by email; for a phone number the page opens a ready-written text message.
-3. `/estimate/<token>`: the customer's own page, with the price and one main button, to book a time (a walkthrough for bigger jobs). They can book before the final price is set.
+1. `/book` (or `/book/<service>`), which also slides open over any page from the "Get an estimate" button (`EstimatePanel.astro`): service, size, level of clean, optional photos, a name and an email or phone. It only collects details and shows no price.
+2. The request lands in `/admin/estimates` with its photos, and the owner gets an email. The owner sees a rough figure there and sets the price. Customers who left an email get it by email; for a phone number the page opens a ready-written text message.
+3. `/estimate/<token>`: the customer's own page. Homes go straight on to picking a time (a walkthrough for very big ones). Commercial and construction jobs end here. The price shows once the owner has set it.
 
 The browser shrinks photos to 1,600 px JPEGs, which also removes their location. They are stored privately and deleted with the request after 180 days.
 
-Homes, move-outs and listings are priced from size and level. Construction and commercial show a range and book a walkthrough, and so does any job too long for one day. A repeat clean can start with a deep clean and go on at the standard price. Repeat visits are added once the owner approves the first one.
+Homes, move-outs and listings are priced from size and level. Construction and commercial get a range. A home too big for one day books a walkthrough. A repeat clean can start with a deep clean and go on at the standard price. Repeat visits are added once the owner approves the first one.
 
 ## Hiring
 

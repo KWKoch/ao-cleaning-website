@@ -6,7 +6,7 @@ const { confirmed } = await loadSettings(env.DB);
 const failed = await env.DB.prepare("SELECT COUNT(*) AS n FROM emails WHERE status = 'failed' AND created_at > datetime('now', '-7 days')").first<number>('n');
 const wanted = Astro.url.pathname.startsWith('/admin/estimates') ? 0 : await env.DB.prepare("SELECT COUNT(*) AS n FROM estimates WHERE status = 'new'").first<number>('n');
 ---
-{!!wanted && <p class="note"><a href="/admin/estimates">{wanted} {wanted === 1 ? 'customer is' : 'customers are'} waiting for a final price</a></p>}
-{!confirmed && <p class="note">Customers see “Sample prices” until you <a href="/admin/settings">check your prices</a>.</p>}
+{!!wanted && <p class="note"><a href="/admin/estimates">{wanted} {wanted === 1 ? 'customer is' : 'customers are'} waiting for a price</a></p>}
+{!confirmed && <p class="note">Our rough figures use starting guesses until you <a href="/admin/settings">check your prices</a>.</p>}
 {!showcase && !env.RESEND_API_KEY && <p class="note">Emails aren’t switched on yet, so neither you nor your customers get any. Check these pages for new bookings and estimates.</p>}
 {!!failed && <p class="error">{failed} {failed === 1 ? 'email' : 'emails'} couldn’t be sent in the last 7 days. Call those customers, and ask whoever looks after the site to check the email settings.</p>}

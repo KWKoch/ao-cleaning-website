@@ -29,13 +29,14 @@ export interface EstimateRow {
 export const KEEP_DAYS = 180;
 export const photoKey = (token: string, n: number) => `estimates/${token}/${n}`;
 
-export async function createEstimate({ DB, FILES }: { DB: D1Database; FILES: KVNamespace }, r: EstimateRequest): Promise<EstimateRow> {
+export async function createEstimate({ DB, FILES }: { DB: D1Database; FILES: KVNamespace }, r: EstimateRequest, settings: Settings): Promise<EstimateRow> {
+  const rough = estimate(settings, r.job);
   const token = randomToken();
   await Promise.all(r.photos.map((photo, n) => putFile(FILES, photoKey(token, n), photo, KEEP_DAYS)));
   const row = {
     token, service: r.service.slug, job: JSON.stringify(r.job), answers: JSON.stringify(r.answers),
     name: r.name, contact: r.contact, notes: r.notes, photos: r.photos.length,
-    low: r.estimate.low, high: r.estimate.high, later: r.estimate.later?.price ?? null,
+    low: rough.low, high: rough.high, later: rough.later?.price ?? null,
   };
   const names = Object.keys(row);
   return (await DB
@@ -52,7 +53,7 @@ export function toQuote(row: EstimateRow, settings: Settings): Quote {
   const job = JSON.parse(row.job) as Job;
   const now = estimate(settings, job);
   return {
-    service: findService(row.service)!, job, answers: JSON.parse(row.answers),
+    service: findService(row.service)!, job, answers: JSON.parse(row.answers), quoted: row.final !== null,
     estimate: {
       ...now, low: row.final ?? row.low, high: row.final ?? row.high,
       later: now.later && { ...now.later, price: row.later ?? now.later.price },
@@ -62,12 +63,14 @@ export function toQuote(row: EstimateRow, settings: Settings): Quote {
 
 export interface FinalPrice { final: number; later: number | null; reply: string }
 
-/** Saves the estimator's price, also on a visit the customer already asked for. */
+/** Saves the estimator's price, also on the visits that wait for one. */
 export async function setPrice(db: D1Database, id: number, { final, later, reply }: FinalPrice): Promise<boolean> {
   const [saved] = await db.batch([
     db.prepare("UPDATE estimates SET final = ?, later = ?, reply = ?, status = 'priced' WHERE id = ?").bind(final, later, reply, id),
     db.prepare(`UPDATE bookings SET price_low = ?1, price_high = ?1, later_price = ?2
-                WHERE status = 'requested' AND id = (SELECT booking_id FROM estimates WHERE id = ?3)`).bind(final, later, id),
+                WHERE (status = 'requested' OR price_low IS NULL) AND id = (SELECT booking_id FROM estimates WHERE id = ?3)`).bind(final, later, id),
+    db.prepare(`UPDATE bookings SET price_low = ?1, price_high = ?1, later_price = ?2
+                WHERE price_low IS NULL AND series_id = (SELECT booking_id FROM estimates WHERE id = ?3)`).bind(later ?? final, later, id),
   ]);
   return saved.meta.changes > 0;
 }

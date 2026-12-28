@@ -9,7 +9,7 @@ export const prerender = false;
 
 const { results } = await env.DB.prepare('SELECT * FROM estimates ORDER BY id DESC LIMIT 200').all<EstimateRow>();
 const groups = [
-  { title: 'Waiting for a final price', items: results.filter((e) => e.status === 'new').reverse() },
+  { title: 'Waiting for a price', items: results.filter((e) => e.status === 'new').reverse() },
   { title: 'Price sent', items: results.filter((e) => e.status === 'priced') },
   { title: 'Closed', items: results.filter((e) => e.status === 'closed') },
 ];

@@ -24,7 +24,7 @@ type Values = Record<string, string | string[]>;
 const parse = (over: Values = {}, base: Values = house) => {
   const f = form({ ...base, ...over });
   const job = parseJob(f, s);
-  return job.ok ? parseRequest(f, job.value, now) : job;
+  return job.ok ? parseRequest(f, { ...job.value, quoted: true }, now) : job;
 };
 const request = (over: Record<string, string | string[]> = {}): BookingRequest => {
   const r = parse(over);
@@ -156,11 +156,22 @@ test('settings are saved over the defaults', async () => {
 });
 
 test('a walkthrough is one visit, however often the cleaning will be', async () => {
-  const f = form({ ...house, service: 'commercial-cleaning', sqft: '5000', space: 'office', frequency: 'weekly', restrooms: '2', afterHours: 'yes', price: '150-250' });
+  const f = form({ ...house, sqft: '20000', frequency: 'weekly' });
   const job = parseJob(f, s);
   if (!job.ok) throw new Error(JSON.stringify(job.errors));
   const r = parseRequest(f, job.value, now);
   if (!r.ok) throw new Error(JSON.stringify(r.errors));
   expect(await store.createBooking(db, s, r.value, now)).toMatchObject({ visit: 'walkthrough', frequency: 'once' });
   expect(r.value.answers).toContainEqual(['How often', 'Weekly']);
+});
+
+test('commercial and construction jobs are not booked online', () => {
+  const jobs: Values[] = [
+    { service: 'commercial-cleaning', sqft: '5000', space: 'office', restrooms: '2', afterHours: 'yes', address: '1 Main St' },
+    { service: 'construction-cleaning', sqft: '5000', stage: 'final', finishDate: '2027-02-01', address: '1 Main St' },
+  ];
+  for (const over of jobs) {
+    const r = parse(over);
+    expect(r.ok ? {} : r.errors).toEqual({ form: expect.stringContaining('call') });
+  }
 });

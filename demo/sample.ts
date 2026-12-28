@@ -1,7 +1,7 @@
 // Made-up customers, messages and applicants, entered through the site's own
 // forms so they look exactly like real ones.
 import { addDays, localNow } from '../src/lib/booking/schedule';
-import { lastDay, parseJob, priceKey } from '../src/lib/booking/request';
+import { lastDay, parseJob } from '../src/lib/booking/request';
 import { defaultSettings } from '../src/lib/booking/settings';
 
 type Values = Record<string, string | string[] | File | File[]>;
@@ -42,13 +42,13 @@ export async function addSamples(send: Send, applicants: () => Promise<string[]>
     const until = lastDay(toForm(visit), service) ?? '';
     const open = await (await ok(send(`/api/slots?minutes=${estimate.minutes}&until=${until}`))).json() as { days: { date: string; starts: number[] }[] };
     const day = open.days.find((d) => d.date >= addDays(today, days)) ?? open.days[0];
-    await ok(send('/api/book', { ...visit, estimate: estimateToken, date: day.date, start: String(day.starts[0]), price: priceKey(estimate) }));
+    await ok(send('/api/book', { ...visit, estimate: estimateToken, date: day.date, start: String(day.starts[0]) }));
   }
 
   await book({ service: 'house-cleaning', sqft: '1500', level: 'standard', frequency: 'biweekly', extras: 'fridge' },
     { bedrooms: '3', bathrooms: '2', pets: 'dogs', ...customer('Dana Whitlock', 10, '1482 Juniper Bend Ln'), notes: 'The dog stays in the yard.' }, 2);
-  await book({ service: 'commercial-cleaning', sqft: '3000', space: 'office', frequency: 'weekly' },
-    { restrooms: '2', afterHours: 'yes', ...customer('Lee Okafor', 11, '905 Mill Terrace Way') }, 3);
+  await book({ service: 'house-cleaning', sqft: '1250', level: 'standard', frequency: 'monthly' },
+    { bedrooms: '2', bathrooms: '1', pets: 'none', ...customer('Lee Okafor', 11, '905 Mill Terrace Way') }, 3);
   await book({ service: 'move-out-cleaning', sqft: '1000' },
     { bathrooms: '1', contents: 'empty', deadline: addDays(today, 12), keys: 'The property manager will meet you.', ...customer('Robin Castellano', 12, '3310 Orchard Bend Ct', 'Keizer') }, 4);
   await book({ service: 'real-estate-cleaning', sqft: '2000', photos: photos.slice(0, 1) },
@@ -58,6 +58,8 @@ export async function addSamples(send: Send, applicants: () => Promise<string[]>
 
   await ask({ service: 'house-cleaning', sqft: '2000', level: 'deep', frequency: 'biweekly', name: 'Priya Raman', contact: 'priya@example.com',
     notes: 'It has been about a year since the last proper clean.', photos });
+  await ask({ service: 'commercial-cleaning', sqft: '3000', space: 'office', frequency: 'weekly', restrooms: '2', afterHours: 'yes', address: '640 Cannery Row Ct, Salem',
+    name: 'Noor Hadley', contact: 'noor@example.com' });
   await ask({ service: 'move-out-cleaning', sqft: '1250', extras: ['oven', 'fridge'], name: 'Marcus Teel', contact: '(503) 555-0118', photos: photos.slice(1, 2) });
 
   await ok(send('/api/contact', { first: 'Jamie', last: 'Fulton', email: 'jamie@example.com', phone: '(503) 555-0114', interest: 'Commercial',

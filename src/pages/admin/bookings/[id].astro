@@ -66,7 +66,7 @@ const price = priceText(b);
   <p class="status">{statusLabels[b.status]}</p>
   <p class="when">{formatDate(b.date)}, {formatTime(b.start_min)} to {formatTime(b.end_min)}</p>
 
-  {estimateId && <p><a href={`/admin/estimates/${estimateId}`}>See the photos{b.status === 'requested' && ' and set the final price'}</a></p>}
+  {estimateId && <p><a href={`/admin/estimates/${estimateId}`}>See the photos{b.price_low === null && ' and set the price'}</a></p>}
 
   {b.status === 'requested' && (
     <form method="post" class="actions">
@@ -79,7 +79,7 @@ const price = priceText(b);
   <dl>
     <div><dt>Customer</dt><dd>{b.name}<br /><a href={`tel:${b.phone.replace(/[^\d+]/g, '')}`}>{b.phone}</a><br /><a href={`mailto:${b.email}`}>{b.email}</a></dd></div>
     <div><dt>Where</dt><dd><a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${b.address}, ${b.town}, OR`)}`} target="_blank" rel="noreferrer">{b.address}, {b.town}</a></dd></div>
-    {price && <div><dt>Price</dt><dd>{price}{!b.series_id && b.later_price !== null && `, then ${dollars(b.later_price)} for each later visit`}</dd></div>}
+    <div><dt>Price</dt><dd>{price || 'Not set yet'}{!b.series_id && b.later_price !== null && `, then ${dollars(b.later_price)} for each later visit`}</dd></div>
     <div><dt>Time needed</dt><dd>{formatLength(b.end_min - b.start_min)}</dd></div>
     {answers.map(([q, a]) => <div><dt>{q}</dt><dd>{a}</dd></div>)}
     {b.notes && <div><dt>Notes</dt><dd class="pre">{b.notes}</dd></div>}

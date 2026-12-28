@@ -1,31 +1,21 @@
 ---
-import { env } from 'cloudflare:workers';
-import SamplePrices from './SamplePrices.astro';
-import { showcase } from '../data/showcase';
 import { site } from '../data/site';
-import { dollars } from '../lib/booking/display';
 import { MAX_PHOTOS } from '../lib/booking/request';
-import { extraLabels, services, type Field, type Service } from '../lib/booking/services';
-import { loadSettings } from '../lib/booking/store';
+import { extraLabels, services, type Service } from '../lib/booking/services';
+import { localNow } from '../lib/booking/schedule';
 import { TRAP_FIELD } from '../lib/server/limits';
 import '../styles/forms.css';
-// The estimate form, on /book and /book/<service>. Each service has its own set
-// of questions; the page's script shows only the ones for the chosen service.
+// The estimate form, on /book and /book/<service>. It only collects details: no
+// price shows here. Each service has its own set of questions; the page's script
+// shows only the ones for the chosen service.
 interface Props { service?: Service }
 const { service: chosen } = Astro.props;
-const s = await loadSettings(env.DB);
-const { daysOff: _daysOff, autoApprove: _auto, ...shared } = s;
-const optionText = (x: Service, f: Field, value: string, label: string) => {
-  const off = x.slug === 'house-cleaning' && f.name === 'frequency' && s.discounts[value as keyof typeof s.discounts];
-  return off ? `${label}, ${off}% off` : label;
-};
 ---
-<form class="form page" id="estimate" novalidate data-settings={JSON.stringify(shared)}>
+<form class="form page" id="estimate" novalidate>
   <header>
-    <h1>{chosen ? chosen.title : 'Get a price'}</h1>
-    <p>{chosen ? `${chosen.text} ` : ''}Answer a few questions to see a rough price, then book your time.</p>
-    {!s.confirmed && <SamplePrices />}
-    <noscript><p class="error">This page needs JavaScript to show prices. You can also call us at {site.phone}.</p></noscript>
+    <h1>{chosen ? chosen.title : 'Get an estimate'}</h1>
+    <p>{chosen ? `${chosen.text} ` : ''}Tell us about the space, and we’ll follow up with your price.</p>
+    <noscript><p class="error">This form needs JavaScript. You can also call us at {site.phone}.</p></noscript>
   </header>
 
   <div class="steps">
@@ -50,10 +40,16 @@ const optionText = (x: Service, f: Field, value: string, label: string) => {
         {x.quick.map((f) => (
           <label class="field">
             {f.label}
-            <select name={f.name} autocomplete="off">
-              {f.name !== 'frequency' && <option value="">Choose one</option>}
-              {f.options!.map(([value, label]) => <option value={value}>{optionText(x, f, value, label)}</option>)}
-            </select>
+            {f.type === 'select' ? (
+              <select name={f.name} autocomplete="off">
+                {f.name !== 'frequency' && <option value="">Choose one</option>}
+                {f.options!.map(([value, label]) => <option value={value}>{label}</option>)}
+              </select>
+            ) : (
+              <input name={f.name} type={f.type}
+                min={f.type === 'date' ? localNow().date : f.min} max={f.max} step={f.type === 'number' ? 1 : undefined}
+                inputmode={f.type === 'number' ? 'numeric' : undefined} maxlength={f.type === 'text' ? 200 : undefined} />
+            )}
           </label>
         ))}
         {x.extras && (
@@ -61,7 +57,7 @@ const optionText = (x: Service, f: Field, value: string, label: string) => {
             <summary>Add extras (optional)</summary>
             <div class="pills">
               {Object.entries(extraLabels).map(([value, label]) => (
-                <label><input type="checkbox" name="extras" value={value} /><span>{label}, {dollars(s.extras[value as keyof typeof s.extras].price)}</span></label>
+                <label><input type="checkbox" name="extras" value={value} /><span>{label}</span></label>
               ))}
             </div>
           </details>
@@ -71,7 +67,7 @@ const optionText = (x: Service, f: Field, value: string, label: string) => {
 
     <div class="photos">
       <p class="label" id="photos-label">Photos (optional)</p>
-      <p class="hint" id="photo-tip">Up to {MAX_PHOTOS}. They help our estimator get your price right.</p>
+      <p class="hint" id="photo-tip">Up to {MAX_PHOTOS}. They help us get your price right.</p>
       <ul id="previews"></ul>
       <label class="button" id="add">Add photos<input type="file" accept="image/*" multiple aria-describedby="photo-tip" /></label>
       <p class="hint" id="photo-status" role="status"></p>
@@ -81,27 +77,21 @@ const optionText = (x: Service, f: Field, value: string, label: string) => {
     <label class="field">Your name<input name="name" autocomplete="name" maxlength="200" /></label>
     <label class="field">Email or phone
       <input name="contact" autocomplete="email" maxlength="200" />
-      <span class="hint">Where our estimator sends your final price.</span>
+      <span class="hint">So we can send you your price.</span>
     </label>
     <label class="field">Anything else we should know? (optional)<textarea name="notes" maxlength="2000"></textarea></label>
     <div class="trap" aria-hidden="true"><label>Leave this empty<input name={TRAP_FIELD} tabindex="-1" autocomplete="off" /></label></div>
   </div>
 
-  <aside id="summary" aria-label="Your rough estimate">
-    <div aria-live="polite">
-      <p class="over">Rough estimate</p>
-      <p class="price" id="price">$ –</p>
-      <p id="price-note">Choose a service and a size to see it.</p>
-    </div>
+  <div class="send">
     <p class="error" id="problem" role="alert" hidden></p>
-    <button class="button primary" type="submit">{showcase ? 'See my estimate' : 'Send for a final price'}</button>
-    <p class="hint">Nothing to pay now. Next, you book your time. Only our estimator sees your photos, and we delete them after 6 months.</p>
-  </aside>
-  <a class="bar" id="bar" href="#summary" hidden>Rough estimate: <strong id="bar-price"></strong></a>
+    <button class="button primary" type="submit" id="send">Continue</button>
+    <p class="hint">Nothing to pay now. Only our estimator sees your photos, and we delete them after 6 months.</p>
+  </div>
 </form>
 
 <style>
-  .page { max-width: 1040px; margin: 0 auto; padding: 48px var(--gutter) 96px; }
+  .page { max-width: 640px; margin: 0 auto; padding: 48px var(--gutter) 96px; }
   header { max-width: 60ch; margin-bottom: 32px; }
   header h1 { margin-bottom: 16px; }
   .steps { max-width: 560px; }
@@ -117,19 +107,9 @@ const optionText = (x: Service, f: Field, value: string, label: string) => {
   #add { position: relative; margin-top: 6px; }
   #add input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
   #add:focus-within { outline: 2px solid #000; outline-offset: 3px; }
-  aside { margin-top: 28px; padding: 24px; background: var(--cream); }
-  aside .over { margin: 0; }
-  aside .price { margin: 0; font: 400 2.25rem/1.15 'Tenor Sans', serif; }
-  aside .button { width: 100%; margin-top: 18px; }
-  aside .hint { margin-top: 12px; }
-  /* On phones the price box is below the form, so keep the price in view. */
-  .bar { position: sticky; bottom: 0; display: block; margin-top: 12px; padding: 12px 24px; border-top: 1px solid #000; background: #fff; text-decoration: none; }
-  @media (min-width: 900px) {
-    .bar { display: none; }
-    .page { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 0 72px; align-items: start; }
-    header { grid-column: 1 / -1; }
-    aside { position: sticky; top: 24px; margin-top: 0; }
-  }
+  .send { max-width: 560px; margin-top: 28px; }
+  .send .button { width: 100%; }
+  .send .hint { margin-top: 12px; }
   .page :global(.field-error) { display: block; font-size: 0.875rem; color: #a3261b; }
 </style>
 

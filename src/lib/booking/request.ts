@@ -5,14 +5,19 @@ import type { Settings } from './settings';
 
 export type Errors = Record<string, string>;
 export type Answers = [label: string, value: string][];
-/** A job and its price. */
-export interface Quote {
+/** What the customer told us about the job. */
+export interface Details {
   service: Service;
   job: Job;
-  estimate: Estimate;
   answers: Answers;
 }
-export interface EstimateRequest extends Quote {
+/** A job and its price. */
+export interface Quote extends Details {
+  estimate: Estimate;
+  /** The estimator set the price. Until then only the owner sees it. */
+  quoted: boolean;
+}
+export interface EstimateRequest extends Details {
   name: string;
   /** An email address or a phone number. */
   contact: string;
@@ -65,8 +70,8 @@ function readFields(form: FormData, fields: Field[]) {
   return { errors, answers };
 }
 
-/** Reads the few answers that set the price, and prices them. */
-export function parseJob(form: FormData, settings: Settings): Result<Quote> {
+/** Reads the answers about the job. The page and the server both use this. */
+export function readJob(form: FormData): Result<Details> {
   const service = findService(text(form, 'service'));
   if (!service) return { ok: false, errors: { service: 'Pick a service.' } };
   const { errors, answers } = readFields(form, [sizeField, ...service.quick]);
@@ -81,7 +86,13 @@ export function parseJob(form: FormData, settings: Settings): Result<Quote> {
     else if (job.extras.length) answers.push(['Extras', job.extras.map((e) => extraLabels[e as keyof typeof extraLabels]).join(', ')]);
   }
   if (Object.keys(errors).length) return { ok: false, errors };
-  return { ok: true, value: { service, job, estimate: estimate(settings, job), answers } };
+  return { ok: true, value: { service, job, answers } };
+}
+
+/** Reads the answers about the job, with our own rough price. */
+export function parseJob(form: FormData, settings: Settings): Result<Quote> {
+  const read = readJob(form);
+  return read.ok ? { ok: true, value: { ...read.value, estimate: estimate(settings, read.value.job), quoted: false } } : read;
 }
 
 const isJpeg = async (file: File) => {
@@ -90,8 +101,8 @@ const isJpeg = async (file: File) => {
 };
 
 /** Reads and checks the whole estimate form. */
-export async function parseEstimate(form: FormData, settings: Settings): Promise<Result<EstimateRequest>> {
-  const parsed = parseJob(form, settings);
+export async function parseEstimate(form: FormData): Promise<Result<EstimateRequest>> {
+  const parsed = readJob(form);
   const errors: Errors = parsed.ok ? {} : { ...parsed.errors };
   const person = { name: text(form, 'name'), contact: text(form, 'contact'), notes: text(form, 'notes', 2000) };
   if (!person.name) errors.name = 'Enter your name.';
@@ -109,7 +120,7 @@ export const priceKey = (e: Pick<Estimate, 'low' | 'high'>) => `${e.low}-${e.hig
 
 /** Last day the visit can happen, from the deadline the customer typed. */
 export function lastDay(form: FormData, service: Service): string | undefined {
-  const field = service.visit.find((f) => f.deadline);
+  const field = service.visit?.find((f) => f.deadline);
   const value = field && text(form, field.name);
   if (!value || !isDate(value)) return undefined;
   return field.deadline === 'on' ? value : addDays(value, -1);
@@ -117,6 +128,7 @@ export function lastDay(form: FormData, service: Service): string | undefined {
 
 /** Reads and checks the form for picking a time. Whether the time is still free is up to createBooking. */
 export function parseRequest(form: FormData, quote: Quote, now: Moment): Result<BookingRequest> {
+  if (!quote.service.visit) return { ok: false, errors: { form: 'This service isn’t booked online. Please call us.' } };
   const { errors, answers } = readFields(form, quote.service.visit);
   const contact = {
     name: text(form, 'name'), email: text(form, 'email'), phone: text(form, 'phone'),
@@ -132,7 +144,7 @@ export function parseRequest(form: FormData, quote: Quote, now: Moment): Result<
   const until = lastDay(form, quote.service);
   if (!isDate(date) || date < now.date || !Number.isInteger(start)) errors.date = 'Pick a day and time.';
   else if (until && date > until) errors.date = 'Pick a time before your deadline.';
-  if (text(form, 'price') !== priceKey(quote.estimate)) errors.price = 'Your price changed while this page was open. Please check the new price, then send again.';
+  if (quote.quoted && text(form, 'price') !== priceKey(quote.estimate)) errors.price = 'Your price changed while this page was open. Please check the new price, then send again.';
   if (Object.keys(errors).length) return { ok: false, errors };
   return { ok: true, value: { ...quote, ...contact, answers: [...quote.answers, ...answers], date, start } };
 }
