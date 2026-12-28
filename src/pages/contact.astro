@@ -1,22 +1,10 @@
 ---
 import Base from '../layouts/Base.astro';
-import Grid from '../components/Grid.astro';
-import Block from '../components/Block.astro';
-import ContactForm from '../components/ContactForm.astro';
+import ContactDetails from '../components/ContactDetails.astro';
 ---
 <Base
   title="Request a Cleaning Quote in Salem, OR | AO Cleaning Company"
-  description="Ask AO Cleaning Company for a quote on house, move-out, construction, real estate or commercial cleaning in Salem, Oregon. Call (971) 803-9121 or send a message."
+  description="Ask AO Cleaning Company for an estimate on house, move-out, construction, real estate or commercial cleaning in Salem, Oregon. Or call (971) 803-9121."
 >
-  <section class="cream">
-    <Grid m={19} d={17}>
-      <Block m="2 / 2 / 4 / 10" d="2 / 4 / 5 / 24" class="center"><h1>Contact Us</h1></Block>
-      <Block m="4 / 2 / 7 / 9" d="5 / 10 / 7 / 18">Interested in working together? Fill out some info and we will be in touch shortly. We can’t wait to hear from you!</Block>
-      <Block m="7 / 2 / 19 / 10" d="7 / 6 / 17 / 22"><ContactForm submitLabel="SEND" /></Block>
-    </Grid>
-  </section>
+  <ContactDetails level="h1" />
 </Base>
-
-<style>
-  @media (min-width: 768px) { section { padding: 3.3vmax 0; } }
-</style>

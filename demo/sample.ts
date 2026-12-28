@@ -1,4 +1,4 @@
-// Made-up customers, messages and applicants, entered through the site's own
+// Made-up customers and applicants, entered through the site's own
 // forms so they look exactly like real ones.
 import { addDays, localNow } from '../src/lib/booking/schedule';
 import { lastDay, parseJob } from '../src/lib/booking/request';
@@ -61,10 +61,6 @@ export async function addSamples(send: Send, applicants: () => Promise<string[]>
   await ask({ service: 'commercial-cleaning', sqft: '3000', space: 'office', frequency: 'weekly', restrooms: '2', afterHours: 'yes', address: '640 Cannery Row Ct, Salem',
     name: 'Noor Hadley', contact: 'noor@example.com' });
   await ask({ service: 'move-out-cleaning', sqft: '1250', extras: ['oven', 'fridge'], name: 'Marcus Teel', contact: '(503) 555-0118', photos: photos.slice(1, 2) });
-
-  await ok(send('/api/contact', { first: 'Jamie', last: 'Fulton', email: 'jamie@example.com', phone: '(503) 555-0114', interest: 'Commercial',
-    message: 'We have a small studio downtown. Could you clean it twice a week in the evening?' }));
-  await ok(send('/api/contact', { first: 'Chris', last: 'Nakano', email: 'chris@example.com', message: 'Do you bring your own supplies?' }));
 
   const apply = (firstName: string, lastName: string, n: number, more: Values) => ok(send('/api/applications', {
     job: 'cleaner', firstName, lastName, phone: `50355501${n}`, email: `${firstName.toLowerCase()}@example.com`, town: 'Salem',
