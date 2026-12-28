@@ -1,5 +1,6 @@
 import { jobs } from '../../data/jobs.ts';
 import { site } from '../../data/site.ts';
+import { dayDate } from './dates.ts';
 import type { SavedApplication } from './store.ts';
 
 type Details = Omit<SavedApplication, 'createdAt' | 'stage' | 'resumeKey'>;
@@ -15,9 +16,13 @@ export function ownerAlert(a: Details, origin: string) {
       `Phone: ${a.phone}`,
       `Email: ${a.email}`,
       `Town: ${a.town}`,
+      `Available by: ${dayDate(a.availableBy)}`,
       `Can work: ${a.days.join(', ')} (${a.times.join(', ').toLowerCase()})`,
       `Experience: ${a.experience}`,
       `Getting to jobs: ${a.transportation}`,
+      '',
+      'References:',
+      ...a.references.map((r) => `${r.name}, ${r.relation}, ${r.phone}`),
       ...(a.about ? ['', a.about] : []),
       ...(a.resumeName ? ['', 'They attached a résumé.'] : []),
       '',

@@ -22,10 +22,10 @@ export async function addApplication(db: D1Database, a: Application, resume: Sav
   if (again) return { status: 'duplicate' as const };
   const id = crypto.randomUUID();
   await db.prepare(`INSERT INTO applications
-    (id, created_at, job, first_name, last_name, phone, email, town, days, times, experience, transportation, about, resume_key, resume_name)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+    (id, created_at, job, first_name, last_name, phone, email, town, days, times, experience, transportation, about, resume_key, resume_name, available_by, refs)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
     .bind(id, now.toISOString(), a.job, a.firstName, a.lastName, a.phone, a.email, a.town, JSON.stringify(a.days), JSON.stringify(a.times),
-      a.experience, a.transportation, a.about, resume?.key ?? null, resume?.name ?? null)
+      a.experience, a.transportation, a.about, resume?.key ?? null, resume?.name ?? null, a.availableBy, JSON.stringify(a.references))
     .run();
   return { status: 'added' as const, id };
 }
@@ -35,6 +35,7 @@ const fromRow = (r: Row) => ({
   id: r.id, createdAt: r.created_at, job: r.job, stage: r.stage, firstName: r.first_name, lastName: r.last_name,
   phone: r.phone, email: r.email, town: r.town, days: JSON.parse(r.days!), times: JSON.parse(r.times!),
   experience: r.experience, transportation: r.transportation, about: r.about,
+  availableBy: r.available_by, references: JSON.parse(r.refs!),
   resumeKey: r.resume_key, resumeName: r.resume_name,
 }) as SavedApplication;
 

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, test } from 'vitest';
 import { listApplications } from '../src/lib/hiring/store.ts';
 import { submitApplication } from '../src/lib/hiring/submit.ts';
 import { getFile } from '../src/lib/server/files';
+import { addDays, localNow } from '../src/lib/booking/schedule';
 import { testEnv } from './db';
 
 let t: Awaited<ReturnType<typeof testEnv>>;
@@ -14,7 +15,9 @@ function form(extra: Record<string, string | File> = {}) {
   const f = new FormData();
   const answers = {
     job: 'cleaner', firstName: 'Maria', lastName: 'Lopez', phone: '5035550142', email: 'maria@example.com', town: 'Keizer',
-    days: 'Monday', times: 'Mornings', experience: 'None yet', transportation: 'Bus', ...extra,
+    days: 'Monday', times: 'Mornings', experience: 'None yet', transportation: 'Bus',
+    availableBy: addDays(localNow().date, 10), ref1Name: 'Jo Park', ref1Relation: 'Past supervisor', ref1Phone: '5035550150',
+    ref2Name: 'Ana Ruiz', ref2Relation: 'Customer', ref2Phone: '5035550151', ...extra,
   };
   for (const [k, v] of Object.entries(answers)) f.append(k, v);
   return f;
