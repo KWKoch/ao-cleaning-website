@@ -64,10 +64,13 @@ export async function addSamples(send: Send, applicants: () => Promise<string[]>
 
   const apply = (firstName: string, lastName: string, n: number, more: Values) => ok(send('/api/applications', {
     job: 'cleaner', firstName, lastName, phone: `50355501${n}`, email: `${firstName.toLowerCase()}@example.com`, town: 'Salem',
-    days: ['Monday', 'Tuesday', 'Thursday'], times: 'Mornings', experience: '1 to 3 years paid', transportation: 'My own vehicle', ...more,
+    days: ['Monday', 'Tuesday', 'Thursday'], times: 'Mornings', experience: '1 to 3 years paid', transportation: 'My own vehicle',
+    availableBy: addDays(today, 14), ref1Name: 'Jordan Pike', ref1Relation: 'Past supervisor', ref1Phone: '(503) 555-0120',
+    ref2Name: 'Sam Whitfield', ref2Relation: 'Cleaning customer', ref2Phone: '(503) 555-0121', ...more,
   }));
   await apply('Morgan', 'Ellery', 15, { about: 'I cleaned vacation rentals for two years.', resume: resume() });
-  await apply('Taylor', 'Quintero', 16, { town: 'Keizer', times: ['Mornings', 'Afternoons'], experience: 'Cleaned for family or friends', transportation: 'Bus' });
+  await apply('Taylor', 'Quintero', 16, { town: 'Keizer', times: ['Mornings', 'Afternoons'], experience: 'Cleaned for family or friends', transportation: 'Bus',
+    availableBy: addDays(today, 7), ref1Name: 'Avery Stone', ref1Relation: 'Family friend I cleaned for', ref2Name: 'Jamie Rusk', ref2Relation: 'Past coworker' });
   await apply('Casey', 'Lindqvist', 17, { days: ['Friday', 'Saturday'], experience: 'More than 3 years paid', about: 'Looking for weekend work.' });
   const ids = await applicants();
   await ok(send(`/admin/hiring/${ids[0]}`, { action: 'stage', stage: 'Phone call' }));

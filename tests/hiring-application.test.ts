@@ -14,7 +14,11 @@ const valid: [string, string][] = [
   ['times', 'Mornings'],
   ['experience', 'None yet'],
   ['transportation', 'Bus'],
+  ['availableBy', '2027-01-15'],
+  ['ref1Name', 'Jo Park'], ['ref1Relation', 'Past supervisor'], ['ref1Phone', '503-555-0150'],
+  ['ref2Name', 'Ana Ruiz'], ['ref2Relation', 'Cleaning customer'], ['ref2Phone', '(503) 555-0151'],
 ];
+const today = '2027-01-05';
 const form = (changes: Record<string, string | File | null> = {}) => {
   const f = new FormData();
   for (const [k, v] of valid) if (!(k in changes)) f.append(k, v);
@@ -22,27 +26,47 @@ const form = (changes: Record<string, string | File | null> = {}) => {
   return f;
 };
 const errorsFor = async (changes: Record<string, string | File | null>) => {
-  const r = await parseApplication(form(changes));
+  const r = await parseApplication(form(changes), today);
   return r.ok ? {} : r.errors;
 };
 
 test('a complete application is accepted and tidied', async () => {
-  const r = await parseApplication(form());
+  const r = await parseApplication(form(), today);
   assert.ok(r.ok);
   assert.equal(r.value.firstName, 'Maria');
   assert.equal(r.value.email, 'maria@example.com');
   assert.deepEqual(r.value.days, ['Monday', 'Friday']);
   assert.equal(r.value.resume, null);
+  assert.equal(r.value.availableBy, '2027-01-15');
+  assert.deepEqual(r.value.references, [
+    { name: 'Jo Park', relation: 'Past supervisor', phone: '503-555-0150' },
+    { name: 'Ana Ruiz', relation: 'Cleaning customer', phone: '(503) 555-0151' },
+  ]);
 });
 
 test('each required answer is reported when missing', async () => {
-  for (const k of ['firstName', 'lastName', 'phone', 'email', 'town', 'days', 'times', 'experience', 'transportation'])
+  for (const k of ['firstName', 'lastName', 'phone', 'email', 'town', 'days', 'times', 'experience', 'transportation', 'availableBy',
+    'ref1Name', 'ref1Relation', 'ref1Phone', 'ref2Name', 'ref2Relation', 'ref2Phone'])
     assert.ok(k in (await errorsFor({ [k]: null })), k);
 });
 
 test('a badly formed email or short phone number is rejected', async () => {
   assert.ok((await errorsFor({ email: 'maria@' })).email);
   assert.ok((await errorsFor({ phone: '555-0142' })).phone);
+});
+
+test('the available-by date can be today, but not past, impossible or over a year away', async () => {
+  assert.ok(!('availableBy' in (await errorsFor({ availableBy: today }))));
+  for (const d of ['2027-01-04', '2027-02-30', 'soon', '2028-06-01']) assert.ok((await errorsFor({ availableBy: d })).availableBy, d);
+});
+
+test('a reference needs a full phone number', async () => {
+  assert.ok((await errorsFor({ ref2Phone: '555-0151' })).ref2Phone);
+});
+
+test('the same reference twice, or the applicant as their own reference, is rejected', async () => {
+  assert.ok((await errorsFor({ ref2Phone: '+1 503 555 0150' })).ref2Phone);
+  assert.ok((await errorsFor({ ref1Phone: '503.555.0142' })).ref1Phone);
 });
 
 test('a line break in the email is rejected, so it cannot add email headers', async () => {

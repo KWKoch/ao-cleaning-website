@@ -1,7 +1,7 @@
 ---
 import { env } from 'cloudflare:workers';
 import Admin from '../../../layouts/Admin.astro';
-import { fullDate } from '../../../lib/hiring/dates';
+import { dayDate, fullDate } from '../../../lib/hiring/dates';
 import { jobTitle } from '../../../lib/hiring/emails';
 import { interviewQuestions } from '../../../lib/hiring/interview';
 import { addNote, deleteApplication, getApplication, moveTo, stages } from '../../../lib/hiring/store';
@@ -39,10 +39,16 @@ if (!a) Astro.response.status = 404;
           <dt>Applied</dt><dd>{fullDate(a.createdAt)}</dd>
           <dt>Email</dt><dd>{a.email}</dd>
           <dt>Town</dt><dd>{a.town}</dd>
+          {a.availableBy && <><dt>Available by</dt><dd>{dayDate(a.availableBy)}</dd></>}
           <dt>Days</dt><dd>{a.days.join(', ')}</dd>
           <dt>Times</dt><dd>{a.times.join(', ')}</dd>
           <dt>Experience</dt><dd>{a.experience}</dd>
           <dt>Getting to jobs</dt><dd>{a.transportation}</dd>
+          {a.references.length > 0 && <><dt>References</dt><dd>
+            <ul class="references">{a.references.map((r) => (
+              <li>{r.name}<span class="hint">{r.relation}</span><a href={`tel:${r.phone.replace(/[^\d+]/g, '')}`}>{r.phone}</a></li>
+            ))}</ul>
+          </dd></>}
           {a.about && <><dt>In their words</dt><dd class="words">{a.about}</dd></>}
           {a.resumeKey && <><dt>Résumé</dt><dd><a href={`/admin/hiring/${a.id}/resume`}>Download {a.resumeName}</a></dd></>}
         </dl>
@@ -50,6 +56,7 @@ if (!a) Astro.response.status = 404;
           <summary>Interview questions</summary>
           <p>Ask everyone the same six, and score each answer from 1 to 5. Suggested bar: 22 out of 30, with at least 4 on each of the first two.</p>
           <ol>{interviewQuestions.map((q) => <li>{q.ask}<span class="hint">Strong answer: {q.strong}</span></li>)}</ol>
+          <p>For each reference: “Would you hire them again?” and “Would you give them a key to your home?”</p>
           <p>Don’t ask about age, school dates, health, pregnancy, family plans, religion or national origin. Past pay and criminal history wait until after an offer.</p>
         </details>
       </section>
@@ -93,6 +100,8 @@ if (!a) Astro.response.status = 404;
   .contact { display: flex; flex-wrap: wrap; gap: 12px; }
   dl { display: grid; grid-template-columns: 8em minmax(0, 1fr); gap: 10px 16px; margin: 28px 0; }
   dd { margin: 0; overflow-wrap: anywhere; }
+  .references { margin: 0; padding: 0; list-style: none; }
+  .references li + li { margin-top: 12px; }
   .words { white-space: pre-line; }
   form { margin-bottom: 36px; }
   h2 { font-size: 1.25rem; }

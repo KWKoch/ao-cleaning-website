@@ -20,12 +20,12 @@ export interface Job {
 }
 
 // Pay, W-2 status, hours and towns are assumptions from the hiring standards plan.
-// Keep commercial cleaning out of the duties until the state Property Services
-// Contractor License question is settled.
+// One role covers every service. Oregon asks for a Property Services Contractor
+// License before a company employs people for commercial cleaning.
 export const jobs: Job[] = [
   {
     slug: 'cleaner',
-    title: 'House Cleaner',
+    title: 'Cleaner',
     open: true,
     confirmed: false,
     datePosted: '2026-12-27',
@@ -33,12 +33,14 @@ export const jobs: Job[] = [
     employment: { label: 'Part-time employee (W-2)', google: ['PART_TIME'] },
     hours: 'Between 8 a.m. and 5 p.m., Monday to Saturday',
     towns: ['Salem', 'Keizer'],
-    summary: 'Clean homes with a small crew. No experience needed: we train you, and training is paid.',
+    summary: 'Clean homes, offices and newly built spaces with a small crew. No experience needed: we train you, and training is paid.',
     duties: [
-      'Clean kitchens, bathrooms, bedrooms and living areas from a checklist',
-      'Get homes ready for a move or a sale',
+      'Clean homes room by room from a checklist',
+      'Get homes ready for a move, a sale or listing photos',
+      'Clean offices, studios and shared spaces',
+      'Clear dust and debris after construction, from the rough clean to the final one',
       'Use non-toxic products safely, following the label',
-      'Look after each customer’s home, belongings, pets and keys',
+      'Look after each customer’s space, belongings, pets and keys',
     ],
     needs: [
       'You arrive on time, and tell us early if something goes wrong',

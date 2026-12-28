@@ -12,6 +12,8 @@ afterEach(() => t.close());
 const application: Application = {
   job: 'cleaner', firstName: 'Maria', lastName: 'Lopez', phone: '5035550142', email: 'maria@example.com', town: 'Keizer',
   days: ['Monday', 'Friday'], times: ['Mornings'], experience: 'None yet', transportation: 'Bus', about: '', resume: null,
+  availableBy: '2027-01-15',
+  references: [{ name: 'Jo Park', relation: 'Past supervisor', phone: '5035550150' }, { name: 'Ana Ruiz', relation: 'Customer', phone: '5035550151' }],
 };
 const now = new Date('2027-01-05T18:00:00Z');
 const later = (hours: number) => new Date(now.getTime() + hours * 3600_000);
@@ -23,6 +25,8 @@ test('a new application appears in the New column with its answers', async () =>
   const [a] = await store.listApplications(db);
   assert.equal(a.stage, 'New');
   assert.deepEqual(a.days, ['Monday', 'Friday']);
+  assert.equal(a.availableBy, '2027-01-15');
+  assert.deepEqual(a.references, application.references);
 });
 
 test('sending the same application again within a day does not add a second one', async () => {
@@ -73,4 +77,11 @@ test('deleting removes the person, their notes and logged emails, and returns th
   assert.equal(left!.n, 0);
   const mails = await db.prepare('SELECT subject FROM emails').all<{ subject: string }>();
   assert.deepEqual(mails.results.map((m) => m.subject), ['Your booking']);
+});
+
+test('an application saved before references were asked for still opens', async () => {
+  await t.DB.prepare(`INSERT INTO applications (id, created_at, job, first_name, last_name, phone, email, town, days, times, experience, transportation, about)
+    VALUES ('old', '2026-12-27', 'cleaner', 'A', 'B', '1', 'a@b.co', 'Salem', '[]', '[]', 'None yet', 'Bus', '')`).run();
+  const a = (await store.getApplication(t.DB, 'old'))!;
+  assert.deepEqual([a.availableBy, a.references], ['', []]);
 });

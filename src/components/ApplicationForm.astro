@@ -20,6 +20,9 @@ const { job } = Astro.props;
   </div>
   <label class="field">Town you live in<input name="town" autocomplete="address-level2" maxlength="80" required /></label>
 
+  <label class="field">Available by<input name="availableBy" type="date" required aria-describedby="available-hint" />
+    <span class="hint" id="available-hint">The first day you could work.</span></label>
+
   <fieldset data-field="days">
     <legend>Days you can work</legend>
     <div class="pills">{options.days.map((v) => <label><input type="checkbox" name="days" value={v} /><span>{v}</span></label>)}</div>
@@ -41,6 +44,17 @@ const { job } = Astro.props;
       {options.transportation.map((v) => <option>{v}</option>)}
     </select>
   </label>
+  <fieldset class="references">
+    <legend>Two references</legend>
+    <p class="hint">Past supervisors, coworkers or cleaning customers are best. We speak to both before we make an offer.</p>
+    {[1, 2].map((n) => (
+      <div class="row" role="group" aria-label={`Reference ${n}`}>
+        <label class="field">Name<input name={`ref${n}Name`} autocomplete="off" maxlength="80" required /></label>
+        <label class="field">How they know you<input name={`ref${n}Relation`} autocomplete="off" maxlength="80" required /></label>
+        <label class="field">Phone<input name={`ref${n}Phone`} type="tel" autocomplete="off" maxlength="30" required /></label>
+      </div>
+    ))}
+  </fieldset>
   <label class="field">Anything you’d like us to know <i>(optional)</i><textarea name="about" maxlength="2000"></textarea></label>
   <label class="field">Résumé <i>(optional)</i>
     <input name="resume" type="file" accept=".pdf,.doc,.docx" aria-describedby="resume-hint" />
@@ -54,11 +68,13 @@ const { job } = Astro.props;
 
 <style>
   i { margin-left: 5px; font-size: 0.875rem; font-style: normal; opacity: 0.7; }
-  .hint { margin: -8px 0 28px; }
+  p.hint { margin: -8px 0 28px; }
+  .references p.hint { margin: 0 0 16px; }
+  .references .row + .row { margin-top: 8px; }
   button { min-width: 200px; }
   .status, form :global(.problem) { color: #a3261b; }
   .status { margin: 16px 0 0; }
-  .privacy { margin: 24px 0 0; }
+  p.privacy { margin: 24px 0 0; }
   form :global(.problem) { display: block; margin-top: 6px; font-size: 0.875rem; }
 </style>
 
@@ -67,6 +83,15 @@ const { job } = Astro.props;
     const button = form.querySelector('button')!;
     const status = form.querySelector<HTMLElement>('.status')!;
     const idle = button.textContent;
+    // This page is prebuilt, so only the browser knows today's date.
+    const day = (offset: number) => {
+      const d = new Date();
+      d.setDate(d.getDate() + offset);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
+    const available = form.querySelector<HTMLInputElement>('[name=availableBy]')!;
+    available.min = day(0);
+    available.max = day(365);
 
     const showErrors = (errors: Record<string, string>) => {
       form.querySelectorAll('.problem').forEach((e) => e.remove());
