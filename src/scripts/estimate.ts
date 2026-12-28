@@ -4,6 +4,7 @@ import { MAX_PHOTOS, parseEstimate, parseJob, type Errors } from '../lib/booking
 import { formatLength } from '../lib/booking/schedule';
 import { findService } from '../lib/booking/services';
 import type { Settings } from '../lib/booking/settings';
+import { go } from './go';
 import { clearError, showErrors } from './form-errors';
 
 const form = document.querySelector<HTMLFormElement>('#estimate')!;
@@ -131,8 +132,7 @@ form.addEventListener('submit', async (e) => {
       const res = await fetch('/api/estimate', { method: 'POST', body: data });
       const answer = await res.json() as { url?: string; errors?: Errors };
       if (answer.url) {
-        // In the estimate panel, open it as a full page.
-        window.top!.location.href = answer.url;
+        go(answer.url);
         return;
       }
       errors = answer.errors!;

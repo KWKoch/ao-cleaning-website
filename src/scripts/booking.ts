@@ -1,6 +1,7 @@
 import { lastDay, type Errors } from '../lib/booking/request';
 import { formatDate, formatTime } from '../lib/booking/schedule';
 import { findService } from '../lib/booking/services';
+import { go } from './go';
 import { clearError, showErrors } from './form-errors';
 
 const form = document.querySelector<HTMLFormElement>('#booking')!;
@@ -119,7 +120,7 @@ form.addEventListener('submit', async (e) => {
     const res = await fetch('/api/book', { method: 'POST', body: new FormData(form) });
     const answer = await res.json() as { url?: string; errors?: Errors };
     if (answer.url) {
-      location.href = answer.url;
+      go(answer.url);
       return;
     }
     errors = answer.errors!;

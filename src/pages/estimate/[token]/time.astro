@@ -29,6 +29,7 @@ const email = isEmail(e.contact) ? e.contact : '';
     <input type="hidden" name="estimate" value={e.token} />
     <input type="hidden" name="price" value={priceKey(estimate)} />
     <header>
+      <p><a href={`/estimate/${e.token}`}>Back to your estimate</a></p>
       <h1>{walkthrough ? 'Pick a walkthrough time' : 'Pick a time'}</h1>
       <p>{walkthrough ? 'We’ll look at the space with you and set the price.' : 'A few last details so the crew comes prepared.'}</p>
     </header>

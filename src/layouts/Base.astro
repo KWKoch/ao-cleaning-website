@@ -16,9 +16,9 @@ interface Props {
   noindex?: boolean; // keep the page out of search results
   schema?: object[]; // extra schema.org items for this page
   estimate?: boolean; // false where the visitor is already getting a price
-  bare?: boolean; // only the content, for a page shown inside the estimate panel
+  service?: string; // chosen already when the estimate button is pressed here
 }
-const { title, description, image = defaultImage, noindex, schema = [], estimate = true, bare = false } = Astro.props;
+const { title, description, image = defaultImage, noindex, schema = [], estimate = true, service } = Astro.props;
 const url = new URL(Astro.url.pathname.replace(/(\/index)?(\.html|\/)$/, '') || '/', Astro.site).href;
 const share = await getImage({ src: image, width: 1200, height: 630, fit: 'cover', format: 'jpg' });
 const shareUrl = new URL(share.src, Astro.site).href;
@@ -44,6 +44,7 @@ const graph = [
 <!doctype html>
 <html lang="en-US">
   <head>
+    <script is:inline>if (window.top !== window) document.documentElement.classList.add('in-panel');</script>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
@@ -66,9 +67,21 @@ const graph = [
     }).replaceAll('<', '\\u003c')} />
   </head>
   <body>
-    {!bare && <Header />}
+    <Header />
     <main><slot /></main>
-    {!bare && <Footer />}
-    {!bare && estimate && <EstimatePanel />}
+    <Footer />
+    {estimate && <EstimatePanel service={service} />}
   </body>
 </html>
+
+<script>
+  import { go, inPanel, isEstimatePage } from '../scripts/go';
+  // Inside the estimate panel, its own pages stay there and the rest open as usual.
+  if (inPanel) document.addEventListener('click', (e) => {
+    const link = (e.target as Element).closest('a');
+    if (!link || e.defaultPrevented || !link.protocol.startsWith('http')) return;
+    e.preventDefault();
+    if (link.origin === location.origin && isEstimatePage(link.pathname)) go(link.href);
+    else window.top!.location.href = link.href;
+  });
+</script>

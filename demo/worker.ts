@@ -121,7 +121,11 @@ worker.addEventListener('fetch', (event: any) => {
   const url = new URL(request.url);
   if (url.origin !== origin || !url.pathname.startsWith(`${base}/`)) return;
   const path = url.pathname.slice(base.length);
-  if (!onRequest.test(path)) return;
+  if (!onRequest.test(path)) {
+    // The host lets browsers keep pages for a while. Ask it for the newest one.
+    if (request.mode === 'navigate') event.respondWith(fetch(new Request(request, { cache: 'no-cache' })).catch(() => fetch(request)));
+    return;
+  }
   const body = request.method === 'GET' || request.method === 'HEAD' ? null : request.arrayBuffer();
   // One at a time, so each change is saved before the next one starts.
   const result = queue.then(async () => answer(request, path + url.search, await body));
