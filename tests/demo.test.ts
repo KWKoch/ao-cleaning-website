@@ -14,9 +14,9 @@ const page = (head: string, body = '') => demoPage(`<!DOCTYPE html><html><head><
 
 test('links, pictures and scripts move under the demo address', () => {
   const html = page('<link rel="stylesheet" href="/_astro/a.css">', '<a href="/">Home</a><a href="/book">Book</a><a href="#main">x</a><a href="https://x.example/book">y</a>'
-    + '<img src="/_astro/a.webp" srcset="/_astro/a.webp 640w, /_astro/b.webp 960w"><form action="/api/contact"></form><script type="module">import"/_astro/c.js"</script>');
+    + '<img src="/_astro/a.webp" srcset="/_astro/a.webp 640w, /_astro/b.webp 960w"><form action="/api/applications"></form><script type="module">import"/_astro/c.js"</script>');
   for (const part of ['href="/concept/_astro/a.css"', 'href="/concept/"', 'href="/concept/book"', 'href="#main"', 'href="https://x.example/book"',
-    'src="/concept/_astro/a.webp"', 'srcset="/concept/_astro/a.webp 640w, /concept/_astro/b.webp 960w"', 'action="/concept/api/contact"', 'import"/concept/_astro/c.js"'])
+    'src="/concept/_astro/a.webp"', 'srcset="/concept/_astro/a.webp 640w, /concept/_astro/b.webp 960w"', 'action="/concept/api/applications"', 'import"/concept/_astro/c.js"'])
     expect(html).toContain(part);
   assert.equal(demoStyle('src:url(/_astro/f.woff2)', '/concept'), 'src:url(/concept/_astro/f.woff2)');
   assert.equal(demoScript('location.href=`/careers/thanks`;fetch("/api/book")', '/concept'), 'location.href=`/concept/careers/thanks`;fetch("/concept/api/book")');
