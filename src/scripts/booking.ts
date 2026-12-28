@@ -1,5 +1,5 @@
 import { lastDay, type Errors } from '../lib/booking/request';
-import { formatDate, formatLength, formatTime } from '../lib/booking/schedule';
+import { formatDate, formatTime } from '../lib/booking/schedule';
 import { findService } from '../lib/booking/services';
 import { clearError, showErrors } from './form-errors';
 
@@ -47,7 +47,7 @@ async function loadTimes() {
     $('time-help').textContent = until ? 'There’s no free time before that date. Please call us and we’ll try to fit you in.' : 'There’s no free time online right now. Please call us.';
     return;
   }
-  $('time-help').textContent = `It takes about ${formatLength(minutes)}. Pick a day.`;
+  $('time-help').textContent = 'Pick a day.';
   const keep = days.has(before.date) ? before.date : '';
   month = (keep || [...days.keys()][0]).slice(0, 7);
   drawMonth();

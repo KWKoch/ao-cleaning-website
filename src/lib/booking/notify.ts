@@ -12,11 +12,12 @@ export interface MailEnv extends EmailEnv { OWNER_EMAIL: string }
 const what = (b: Booking) => (b.visit === 'walkthrough' ? `${findService(b.service)!.title} walkthrough` : findService(b.service)!.title);
 const when = (b: Booking) => `${formatDate(b.date)} at ${formatTime(b.start_min)}`;
 
-function details(b: Booking): string {
+/** How long a cleaning takes is only for the owner. Customers see just the price. */
+function details(b: Booking, forOwner = false): string {
   const price = priceText(b);
   return [
     `Service: ${what(b)}`,
-    `When: ${when(b)}, about ${formatLength(b.end_min - b.start_min)}`,
+    `When: ${when(b)}${forOwner || b.visit === 'walkthrough' ? `, about ${formatLength(b.end_min - b.start_min)}` : ''}`,
     `Where: ${b.address}, ${b.town}`,
     price && `Price: ${price}`,
     b.frequency !== 'once' && `Repeats: ${frequencyLabels[b.frequency]}`,
@@ -33,7 +34,7 @@ const toOwner = (env: MailEnv, b: Booking, origin: string, subject: string, intr
   sendEmail(env, {
     to: env.OWNER_EMAIL, replyTo: b.email, subject,
     text: [
-      intro, details(b), `Customer: ${b.name}, ${b.phone}, ${b.email}`,
+      intro, details(b, true), `Customer: ${b.name}, ${b.phone}, ${b.email}`,
       (JSON.parse(b.answers) as [string, string][]).map(([q, a]) => `${q}: ${a}`).join('\n'),
       b.notes && `Notes: ${b.notes}`, `Open it: ${origin}/admin/bookings/${b.id}`,
     ].filter(Boolean).join('\n\n'),

@@ -20,12 +20,12 @@ const range = (low: number, high: number) => shortPrice({ price_low: low, price_
 function priceNote(e: Estimate): string {
   if (e.monthly) return `Per visit, or about ${range(e.monthly.low, e.monthly.high)} a month. We set the final price after a walkthrough of about ${formatLength(e.minutes)}.`;
   if (e.cleanerHours === undefined) return `We set the final price after a walkthrough of about ${formatLength(e.minutes)}.`;
-  const hours = `${Number(e.cleanerHours.toFixed(1))} cleaner-${e.cleanerHours === 1 ? 'hour' : 'hours'}`;
-  const parts = [e.atMinimum ? `Our smallest visit, about ${hours} of work.` : `About ${hours} at ${dollars(settings.hourlyRate)} an hour each.`];
+  // Customers see only the price, never the hours or the rate behind it.
+  const parts: string[] = [];
   if (e.discount) parts.push(`Includes ${e.discount}% off for repeat visits.`);
   if (e.later) parts.push(`That’s for the first, deep clean. Each later visit is about ${dollars(e.later.price)}, with ${e.later.discount}% off.`);
-  if (e.visit === 'walkthrough') parts.push('It’s more than a day’s work, so we’ll do a short walkthrough first.');
-  return parts.join(' ');
+  if (e.visit === 'walkthrough') parts.push('It’s a big job, so we’ll do a short walkthrough first.');
+  return parts.join(' ') || 'Our estimator confirms the final price.';
 }
 
 function showService() {

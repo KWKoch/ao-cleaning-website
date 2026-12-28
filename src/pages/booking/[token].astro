@@ -49,7 +49,7 @@ const unsent = showcase && b.status === 'requested';
     {unsent ? <CallToFinish>Your request hasn’t reached us yet. To book this visit, please get in touch.</CallToFinish> : <p>{intro}</p>}
     <dl>
       <div><dt>Service</dt><dd>{service.title}{b.visit === 'walkthrough' && ' walkthrough'}</dd></div>
-      <div><dt>When</dt><dd>{formatDate(b.date)} at {formatTime(b.start_min)}, about {formatLength(b.end_min - b.start_min)}</dd></div>
+      <div><dt>When</dt><dd>{formatDate(b.date)} at {formatTime(b.start_min)}{b.visit === 'walkthrough' && `, about ${formatLength(b.end_min - b.start_min)}`}</dd></div>
       {b.frequency !== 'once' && <div><dt>Repeats</dt><dd>{frequencyLabels[b.frequency]}</dd></div>}
       <div><dt>Where</dt><dd>{b.address}, {b.town}</dd></div>
       {price && <div><dt>Price</dt><dd>{price}{!b.series_id && b.later_price !== null && `, then ${dollars(b.later_price)} for each later visit`}</dd></div>}
