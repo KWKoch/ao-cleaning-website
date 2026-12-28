@@ -8,7 +8,6 @@ export const site = {
 export const businessId = 'https://www.aocleaningco.com/#business';
 
 export const nav = [
-  { label: 'Book', href: '/book' },
   { label: 'Services', href: '/services' },
   { label: 'About', href: '/about' },
   { label: 'Careers', href: '/careers' },

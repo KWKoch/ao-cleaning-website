@@ -1,0 +1,86 @@
+---
+import '../styles/forms.css';
+import { bookingHref } from '../data/services';
+// The estimate button on every page. It slides the form open over the page, as
+// do the page's other links to the form. Without JavaScript they are just links.
+---
+<div class="estimate-cta"><a class="button primary" href={bookingHref()}>Get an estimate</a></div>
+<dialog id="estimate-panel" aria-label="Get an estimate">
+  <button type="button" aria-label="Close">×</button>
+</dialog>
+
+<style>
+  /* Sticky, so at the end of the page it sits below the footer and covers nothing. */
+  .estimate-cta {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    display: flex;
+    justify-content: flex-end;
+    padding: 12px var(--gutter) calc(16px + env(safe-area-inset-bottom));
+    pointer-events: none;
+  }
+  .estimate-cta a { padding: 11px 28px; box-shadow: 0 0 0 2px #fff, 0 4px 18px rgb(0 0 0 / 0.25); pointer-events: auto; }
+  .estimate-cta a:hover { background: #333; border-color: #333; opacity: 1; }
+  :global(html) { scroll-padding-bottom: 84px; }
+  /* Out of the way while someone types on a phone, where the keyboard takes the room. */
+  @media (max-width: 767px) {
+    :global(body:has(main :is(input, select, textarea):focus)) .estimate-cta { visibility: hidden; }
+  }
+
+  dialog {
+    position: fixed;
+    inset: 0 0 0 auto;
+    width: min(560px, 100vw);
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: #fff;
+    transform: translateX(100%);
+    transition: transform 0.3s ease, display 0.3s allow-discrete, overlay 0.3s allow-discrete;
+  }
+  dialog::backdrop { background: rgb(0 0 0 / 0.45); }
+  dialog[open] { display: flex; flex-direction: column; transform: none; }
+  @starting-style {
+    dialog[open] { transform: translateX(100%); }
+  }
+  :global(html:has(#estimate-panel[open])) { overflow: hidden; }
+  button { align-self: flex-end; flex: none; width: 48px; height: 48px; margin: 4px 8px 0 0; padding: 0; border: 0; background: none; color: inherit; font: 1.75rem/1 sans-serif; cursor: pointer; }
+  dialog :global(iframe) { flex: 1; width: 100%; border: 0; }
+  @media (prefers-reduced-motion: reduce) {
+    dialog { transition: none; }
+  }
+</style>
+
+<script>
+  const panel = document.querySelector<HTMLDialogElement>('#estimate-panel')!;
+  let frame: HTMLIFrameElement | undefined;
+
+  const open = (href: string) => {
+    const src = `${href}?panel`;
+    // Reopening the same form keeps the answers.
+    if (frame?.src !== src) {
+      frame?.remove();
+      frame = Object.assign(document.createElement('iframe'), { src, title: 'Estimate form' });
+      frame.addEventListener('load', () => {
+        frame!.contentWindow!.addEventListener('keydown', (e) => { if (e.key === 'Escape') panel.close(); });
+      });
+      panel.insertAdjacentElement('beforeend', frame);
+    }
+    panel.showModal();
+  };
+
+  document.addEventListener('click', (e) => {
+    const link = (e.target as Element).closest('a');
+    if (!link || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (link.origin !== location.origin || !/\/book(\/[a-z-]+)?$/.test(link.pathname)) return;
+    e.preventDefault();
+    open(link.origin + link.pathname);
+  });
+  panel.querySelector('button')!.addEventListener('click', () => panel.close());
+  // A click on the dimmed page lands on the dialog itself.
+  panel.addEventListener('click', (e) => { if (e.target === panel && e.clientX < panel.getBoundingClientRect().left) panel.close(); });
+</script>

@@ -24,7 +24,7 @@ const walkthrough = estimate.visit === 'walkthrough';
 const today = localNow().date;
 const email = isEmail(e.contact) ? e.contact : '';
 ---
-<Base title="Pick a time — AO Cleaning Company" description="Pick a time for your cleaning with AO Cleaning Company.">
+<Base title="Pick a time — AO Cleaning Company" description="Pick a time for your cleaning with AO Cleaning Company." estimate={false}>
   <form class="form page" id="booking" novalidate data-service={service.slug} data-minutes={estimate.minutes}>
     <input type="hidden" name="estimate" value={e.token} />
     <input type="hidden" name="price" value={priceKey(estimate)} />

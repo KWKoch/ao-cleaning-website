@@ -43,7 +43,7 @@ const active = b.status === 'requested' || b.status === 'confirmed';
 // In the showcase copy a new request never reaches the company.
 const unsent = showcase && b.status === 'requested';
 ---
-<Base title="Your booking — AO Cleaning Company" description="Your booking with AO Cleaning Company.">
+<Base title="Your booking — AO Cleaning Company" description="Your booking with AO Cleaning Company." estimate={false}>
   <div class="page">
     <h1>{unsent ? 'One last step' : heading}</h1>
     {unsent ? <CallToFinish>Your request hasn’t reached us yet. To book this visit, please get in touch.</CallToFinish> : <p>{intro}</p>}
