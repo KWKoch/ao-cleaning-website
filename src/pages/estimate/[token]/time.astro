@@ -19,7 +19,8 @@ const e = await getEstimateByToken(env.DB, Astro.params.token!);
 if (!e) return new Response('Estimate not found', { status: 404 });
 if (e.booking_id || e.status === 'closed') return Astro.redirect(`/estimate/${e.token}`, 303);
 const s = await loadSettings(env.DB);
-const { service, estimate } = toQuote(e, s);
+const { service, estimate, quoted } = toQuote(e, s);
+if (!service.visit) return Astro.redirect(`/estimate/${e.token}`, 303);
 const walkthrough = estimate.visit === 'walkthrough';
 const today = localNow().date;
 const email = isEmail(e.contact) ? e.contact : '';
@@ -27,9 +28,9 @@ const email = isEmail(e.contact) ? e.contact : '';
 <Base title="Book your time — AO Cleaning Company" description="Book a time for your cleaning with AO Cleaning Company." estimate={false}>
   <form class="form page" id="booking" novalidate data-service={service.slug} data-minutes={estimate.minutes}>
     <input type="hidden" name="estimate" value={e.token} />
-    <input type="hidden" name="price" value={priceKey(estimate)} />
+    {quoted && <input type="hidden" name="price" value={priceKey(estimate)} />}
     <header>
-      <p><a href={`/estimate/${e.token}`}>Back to your estimate</a></p>
+      <p>{quoted ? <a href={`/estimate/${e.token}`}>Back to your price</a> : <a href={`/book/${e.service}`}>Start over</a>}</p>
       <h1>{walkthrough ? 'Book your walkthrough' : 'Book your cleaning'}</h1>
       <p>{walkthrough ? 'We’ll look at the space with you and set the price.' : 'A few last details so the crew comes prepared.'}</p>
     </header>
@@ -93,12 +94,11 @@ const email = isEmail(e.contact) ? e.contact : '';
     </div>
 
     <aside id="summary" aria-label="Your visit">
-      <p class="over">{e.final === null ? 'Rough estimate' : 'Your price'}</p>
-      <p class="price">{estimatePrice(e)}</p>
+      {quoted ? <><p class="over">Your price</p><p class="price">{estimatePrice(e)}</p></> : <p class="over">Your visit</p>}
       <p id="chosen" hidden></p>
       <p class="error" id="problem" role="alert" hidden></p>
       <button class="button primary" type="submit">{walkthrough ? 'Book this walkthrough' : 'Book this time'}</button>
-      <p class="hint">{showcase ? `Next, call us at ${site.phone} to confirm it.` : e.final === null && !walkthrough ? 'We’ll email you to confirm the time and the final price.' : 'We’ll email you once it’s confirmed.'} Nothing to pay now. You can cancel online up to {s.cancelHours} hours before.</p>
+      <p class="hint">{showcase ? `Next, call us at ${site.phone} to confirm it.` : !quoted && !walkthrough ? 'We’ll email you to confirm the time and your price.' : 'We’ll email you once it’s confirmed.'} Nothing to pay now. You can cancel online up to {s.cancelHours} hours before.</p>
     </aside>
   </form>
 </Base>

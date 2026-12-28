@@ -1,14 +1,9 @@
-import { dollars, shortPrice } from '../lib/booking/display';
-import type { Estimate } from '../lib/booking/pricing';
-import { MAX_PHOTOS, parseEstimate, parseJob, type Errors } from '../lib/booking/request';
-import { formatLength } from '../lib/booking/schedule';
+import { MAX_PHOTOS, parseEstimate, type Errors } from '../lib/booking/request';
 import { findService } from '../lib/booking/services';
-import type { Settings } from '../lib/booking/settings';
 import { go } from './go';
 import { clearError, showErrors } from './form-errors';
 
 const form = document.querySelector<HTMLFormElement>('#estimate')!;
-const settings = JSON.parse(form.dataset.settings!) as Settings;
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const service = form.querySelector<HTMLInputElement>('[name=service]')!;
 const picker = form.querySelector<HTMLInputElement>('[type=file]')!;
@@ -16,39 +11,14 @@ const submit = form.querySelector<HTMLButtonElement>('[type=submit]')!;
 const generalTip = $('photo-tip').textContent!;
 const photos: File[] = [];
 
-const range = (low: number, high: number) => shortPrice({ price_low: low, price_high: high });
-
-function priceNote(e: Estimate): string {
-  if (e.monthly) return `Per visit, or about ${range(e.monthly.low, e.monthly.high)} a month. We set the final price after a walkthrough of about ${formatLength(e.minutes)}.`;
-  if (e.cleanerHours === undefined) return `We set the final price after a walkthrough of about ${formatLength(e.minutes)}.`;
-  // Customers see only the price, never the hours or the rate behind it.
-  const parts: string[] = [];
-  if (e.discount) parts.push(`Includes ${e.discount}% off for repeat visits.`);
-  if (e.later) parts.push(`That’s for the first, deep clean. Each later visit is about ${dollars(e.later.price)}, with ${e.later.discount}% off.`);
-  if (e.visit === 'walkthrough') parts.push('It’s a big job, so we’ll do a short walkthrough first.');
-  return parts.join(' ') || 'Our estimator confirms the final price.';
-}
-
 function showService() {
   form.querySelectorAll<HTMLFieldSetElement>('fieldset[data-service]').forEach((set) => {
     set.hidden = set.disabled = set.dataset.service !== service.value;
   });
-  const tip = findService(service.value)?.photoTip;
+  const chosen = findService(service.value);
+  const tip = chosen?.photoTip;
+  submit.textContent = !chosen ? 'Continue' : chosen.visit ? 'Next: pick a time' : 'Send my details';
   $('photo-tip').textContent = tip ? `Up to ${MAX_PHOTOS}. ${tip}` : generalTip;
-}
-
-function showPrice() {
-  const data = new FormData(form);
-  const parsed = parseJob(data, settings);
-  $('bar').hidden = !parsed.ok;
-  if (parsed.ok) {
-    const { estimate: e } = parsed.value;
-    $('price').textContent = $('bar-price').textContent = `${e.low === e.high ? 'About ' : ''}${range(e.low, e.high)}`;
-    $('price-note').textContent = priceNote(e);
-    return;
-  }
-  $('price').textContent = '$ –';
-  $('price-note').textContent = !service.value || !data.get('sqft') ? 'Choose a service and a size to see it.' : 'One more answer and you’ll see it.';
 }
 
 /** Makes a photo small enough to send, and drops hidden data like its location. */
@@ -116,7 +86,6 @@ form.addEventListener('input', (e) => {
   if (target === picker) return;
   clearError(form, target);
   if (target === service) showService();
-  showPrice();
 });
 
 form.addEventListener('submit', async (e) => {
@@ -127,7 +96,7 @@ form.addEventListener('submit', async (e) => {
   photos.forEach((photo) => data.append('photos', photo));
   let errors: Errors;
   try {
-    const checked = await parseEstimate(data, settings);
+    const checked = await parseEstimate(data);
     if (checked.ok) {
       const res = await fetch('/api/estimate', { method: 'POST', body: data });
       const answer = await res.json() as { url?: string; errors?: Errors };
@@ -148,5 +117,4 @@ form.addEventListener('submit', async (e) => {
 window.addEventListener('pageshow', () => {
   submit.disabled = false;
   showService();
-  showPrice();
 });

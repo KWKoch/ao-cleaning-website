@@ -102,7 +102,8 @@ export async function createBooking(db: D1Database, s: Settings, r: BookingReque
     service: r.service.slug, visit: e.visit, status: 'requested', date: r.date, start_min: r.start, end_min: r.start + e.minutes,
     name: r.name, email: r.email, phone: r.phone, address: r.address, town: r.town, notes: r.notes,
     answers: JSON.stringify(r.answers),
-    price_low: e.low, price_high: e.high, later_price: e.later?.price ?? null, later_minutes: e.later?.minutes ?? null,
+    // No price until the estimator sets one, because customers see this one.
+    price_low: r.quoted ? e.low : null, price_high: r.quoted ? e.high : null, later_price: r.quoted ? e.later?.price ?? null : null, later_minutes: e.later?.minutes ?? null,
     // The answers keep how often the cleaning itself will be.
     frequency: (e.visit === 'clean' ? r.job.frequency ?? 'once' : 'once') as Frequency,
   });

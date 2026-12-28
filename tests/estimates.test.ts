@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest';
 import * as estimates from '../src/lib/booking/estimates';
-import { onEstimate, onPriced, onRequested } from '../src/lib/booking/notify';
+import { onConfirmed, onEstimate, onPriced, onRequested } from '../src/lib/booking/notify';
 import { parseEstimate, parseRequest } from '../src/lib/booking/request';
 import { defaultSettings as s } from '../src/lib/booking/settings';
-import { createBooking, getById, loadSettings } from '../src/lib/booking/store';
+import { confirm, createBooking, getById, loadSettings, visits } from '../src/lib/booking/store';
 import { getFile } from '../src/lib/server/files';
 import { testEnv } from './db';
 
@@ -21,11 +21,11 @@ const form = (values: Record<string, string>, photos: File[] = []) => {
   for (const p of photos) f.append('photos', p);
   return f;
 };
-const parse = (over: Record<string, string> = {}, photos: File[] = []) => parseEstimate(form({ ...house, ...over }, photos), s);
+const parse = (over: Record<string, string> = {}, photos: File[] = []) => parseEstimate(form({ ...house, ...over }, photos));
 const save = async (over: Record<string, string> = {}, photos: File[] = []) => {
   const r = await parse(over, photos);
   if (!r.ok) throw new Error(JSON.stringify(r.errors));
-  return estimates.createEstimate(t, r.value);
+  return estimates.createEstimate(t, r.value, s);
 };
 const mail = async () => (await t.DB.prepare('SELECT to_address, subject, body, reply_to FROM emails ORDER BY id').all<Record<string, string>>()).results;
 const env = () => ({ DB: t.DB, EMAIL_FROM: 'a@example.com', OWNER_EMAIL: 'owner@example.com' });
@@ -85,7 +85,8 @@ test('the owner hears about each request, and the customer gets the final price 
   await onEstimate(env(), e, 'https://site.example');
   const [customer, owner] = await mail();
   expect(customer).toMatchObject({ to_address: 'pat@example.com' });
-  expect(customer.body).toContain('$375');
+  expect(customer.subject + customer.body).not.toContain('$');
+  expect(owner.body).toContain('$375');
   expect(owner).toMatchObject({ to_address: 'owner@example.com', reply_to: 'pat@example.com' });
   expect(owner.body).toContain(`https://site.example/admin/estimates/${e.id}`);
   expect(owner.body).toContain('Two cats');
@@ -119,4 +120,26 @@ test('customers are never told the hours or rate behind a price', async () => {
   expect(customer).toHaveLength(2);
   for (const m of customer) expect(m.body).not.toMatch(/hour/i);
   expect(owner.at(-1)!.body).toMatch(/about 4 hours/);
+});
+
+test('no price reaches a customer, or their visits, until the estimator sets one', async () => {
+  const e = await save({ frequency: 'weekly' });
+  const visit = { bedrooms: '3', bathrooms: '2', pets: 'none', date: '2027-01-04', start: '480', name: 'Pat', email: 'pat@example.com', phone: '503 555 0100', address: '1 Main St', town: 'Salem' };
+  const r = parseRequest(form(visit), estimates.toQuote(e, s), now);
+  if (!r.ok) throw new Error(JSON.stringify(r.errors));
+  const b = (await createBooking(t.DB, s, r.value, now))!;
+  await estimates.linkBooking(t.DB, e.id, b.id);
+  await onEstimate(env(), e, 'https://site.example');
+  await onRequested(env(), b, 'https://site.example');
+  await confirm(t.DB, s, b.id, now);
+  await onConfirmed(env(), (await getById(t.DB, b.id))!, 'https://site.example');
+  const customer = (await mail()).filter((m) => m.to_address === 'pat@example.com');
+  expect(customer).toHaveLength(3);
+  for (const m of customer) expect(m.subject + m.body).not.toContain('$');
+
+  // Approved before it had a price: setting one still reaches every visit.
+  await estimates.setPrice(t.DB, e.id, { final: 380, later: 210, reply: '' });
+  const [first, second] = await visits(t.DB, b.id);
+  expect(first).toMatchObject({ price_low: 380, later_price: 210 });
+  expect(second).toMatchObject({ price_low: 210, price_high: 210 });
 });

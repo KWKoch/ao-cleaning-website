@@ -15,8 +15,8 @@ let e = Number.isInteger(id) ? await getEstimate(env.DB, id) : null;
 if (!e) return new Response('Estimate not found', { status: 404 });
 const byEmail = isEmail(e.contact);
 const booking = e.booking_id ? await getById(env.DB, e.booking_id) : null;
-// Once a visit is approved its price is agreed, so it no longer changes here.
-const agreed = !!booking && booking.status !== 'requested';
+// Once a visit is approved at a price, that price is agreed, so it no longer changes here.
+const agreed = !!booking && booking.status !== 'requested' && booking.price_low !== null;
 
 let error = '';
 if (Astro.request.method === 'POST') {
@@ -46,13 +46,13 @@ const digits = e.contact.replace(/\D/g, '');
 const phone = digits.length === 10 ? `+1${digits}` : `+${digits}`;
 const message = [
   `Hi ${e.name.split(' ')[0]}, this is ${site.name}. Your price for ${service.title.toLowerCase()} is ${estimatePrice(e)}.`, e.reply,
-  !showcase && `Book your time here: ${Astro.url.origin}/estimate/${e.token}`,
+  !showcase && service.visit && `Book your time here: ${Astro.url.origin}/estimate/${e.token}`,
 ].filter(Boolean).join(' ');
 ---
 <Admin title={`${service.title}, ${e.name}`}>
   {error && <p class="error" role="alert">{error}</p>}
   {saved && !error && <p class="note" role="status">{byEmail ? 'Price saved and emailed to the customer.' : 'Price saved. Now text or call the customer with it.'}</p>}
-  <p>Asked {sentAt(e.created_at)}. {e.final === null ? 'Rough estimate they saw' : 'Your price'}: <strong>{estimatePrice(e)}</strong></p>
+  <p>Asked {sentAt(e.created_at)}. {e.final === null ? 'Our rough figure' : 'Your price'}: <strong>{estimatePrice(e)}</strong>{e.final === null && ' (the customer hasn’t seen a price)'}</p>
 
   {e.photos > 0 ? (
     <ul class="photos">
@@ -72,7 +72,7 @@ const message = [
 
   {!agreed && (
     <form method="post" class="form">
-      <h2>{e.final === null ? 'Set the final price' : 'Change the price'}</h2>
+      <h2>{e.final === null ? 'Set the price' : 'Change the price'}</h2>
       <div class="row">
         <label class="field">{e.service === 'commercial-cleaning' ? 'Price per visit ($)' : e.later === null ? 'Price ($)' : 'First visit ($)'}
           <input type="number" name="final" min="1" max="1000000" step="1" value={e.final ?? (e.low === e.high ? e.low : '')} required /></label>

@@ -65,7 +65,7 @@ const { service } = Astro.props;
 
   const open = (href: string) => {
     // Reopening it goes on where the visitor left off, unless they had finished.
-    if (opened !== href || /\/booking\//.test(frame!.contentWindow!.location.pathname)) {
+    if (opened !== href || /\/(booking|estimate)\/[^/]+$/.test(frame!.contentWindow!.location.pathname)) {
       opened = href;
       frame?.remove();
       frame = Object.assign(document.createElement('iframe'), { src: href, title: 'Your estimate' });

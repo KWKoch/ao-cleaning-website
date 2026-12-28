@@ -92,15 +92,15 @@ const asked = (e: EstimateRow) => [
 /** A new estimate request. Customers who left a phone number hear from the estimator instead. */
 export async function onEstimate(env: MailEnv, e: EstimateRow, origin: string) {
   const email = isEmail(e.contact) ? e.contact : undefined;
-  const rough = estimatePrice(e);
+  const service = findService(e.service)!;
   if (email) {
-    await toCustomer(env, { name: e.name, email }, `Your rough estimate: ${rough}`,
-      `Thanks for asking. Your rough estimate is ${rough}. We’ll look at your details and send you the final price.\n\n${asked(e)}\n\nBook your time here: ${origin}/estimate/${e.token}`);
+    await toCustomer(env, { name: e.name, email }, 'We got your details',
+      ['Thanks for asking. We’ll look at your details and send you a price.', asked(e), service.visit && `Book your time here: ${origin}/estimate/${e.token}`].filter(Boolean).join('\n\n'));
   }
   await sendEmail(env, {
-    to: env.OWNER_EMAIL, replyTo: email, subject: `Estimate wanted: ${findService(e.service)!.title}, ${e.name}`,
+    to: env.OWNER_EMAIL, replyTo: email, subject: `Estimate wanted: ${service.title}, ${e.name}`,
     text: [
-      'Someone is waiting for a final price.', asked(e), `Photos: ${e.photos}`, `Rough estimate they saw: ${rough}`,
+      'Someone is waiting for a price.', asked(e), `Photos: ${e.photos}`, `Our rough figure, which the customer doesn’t see: ${estimatePrice(e)}`,
       `Customer: ${e.name}, ${e.contact}`, `See the photos and set the price: ${origin}/admin/estimates/${e.id}`,
     ].join('\n\n'),
   });
@@ -110,5 +110,5 @@ export async function onEstimate(env: MailEnv, e: EstimateRow, origin: string) {
 export async function onPriced(env: MailEnv, e: EstimateRow, origin: string) {
   if (!isEmail(e.contact)) return;
   await toCustomer(env, { name: e.name, email: e.contact }, `Your price: ${estimatePrice(e)}`,
-    [`Your price for ${findService(e.service)!.title.toLowerCase()} is ${estimatePrice(e)}.`, e.reply, asked(e), `${e.booking_id ? 'See it' : 'Book your time'} here: ${origin}/estimate/${e.token}`].filter(Boolean).join('\n\n'));
+    [`Your price for ${findService(e.service)!.title.toLowerCase()} is ${estimatePrice(e)}.`, e.reply, asked(e), `${e.booking_id || !findService(e.service)!.visit ? 'See it' : 'Book your time'} here: ${origin}/estimate/${e.token}`].filter(Boolean).join('\n\n'));
 }

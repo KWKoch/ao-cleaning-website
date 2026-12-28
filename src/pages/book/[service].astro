@@ -8,8 +8,8 @@ const service = findService(Astro.params.service);
 if (!service) return new Response(null, { status: 404, statusText: 'Not found' });
 ---
 <Base
-  title={`${service.title} Prices in Salem, OR — AO Cleaning Company`}
-  description={`${service.text} See a rough price right away with AO Cleaning Company in Salem, Oregon.`}
+  title={`${service.title} Estimates in Salem, OR — AO Cleaning Company`}
+  description={`${service.text} Ask AO Cleaning Company in Salem, Oregon for an estimate.`}
   estimate={false}
 >
   <EstimateForm service={service} />

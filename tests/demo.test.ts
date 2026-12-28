@@ -78,7 +78,7 @@ afterEach(() => db.raw.close());
 const now = { date: '2027-01-04', minutes: 600 };
 const job = { service: 'house-cleaning', sqft: 1200, frequency: 'weekly' } as const;
 const request = (start: number) => ({
-  service: findService('house-cleaning')!, job, estimate: estimate(s, job), answers: [], date: '2027-01-11', start,
+  service: findService('house-cleaning')!, job, estimate: estimate(s, job), quoted: true, answers: [], date: '2027-01-11', start,
   name: 'A', email: 'a@example.com', phone: '5035550100', address: '1 Example St', town: 'Salem', notes: '',
 });
 
