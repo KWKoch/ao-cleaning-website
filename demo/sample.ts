@@ -47,7 +47,7 @@ export async function addSamples(send: Send, applicants: () => Promise<string[]>
 
   await book({ service: 'house-cleaning', sqft: '1500', level: 'standard', frequency: 'biweekly', extras: 'fridge' },
     { bedrooms: '3', bathrooms: '2', pets: 'dogs', ...customer('Dana Whitlock', 10, '1482 Juniper Bend Ln'), notes: 'The dog stays in the yard.' }, 2);
-  await book({ service: 'commercial-cleaning', sqft: '3000', space: 'office', visits: '3' },
+  await book({ service: 'commercial-cleaning', sqft: '3000', space: 'office', frequency: 'weekly' },
     { restrooms: '2', afterHours: 'yes', ...customer('Lee Okafor', 11, '905 Mill Terrace Way') }, 3);
   await book({ service: 'move-out-cleaning', sqft: '1000' },
     { bathrooms: '1', contents: 'empty', deadline: addDays(today, 12), keys: 'The property manager will meet you.', ...customer('Robin Castellano', 12, '3310 Orchard Bend Ct', 'Keizer') }, 4);

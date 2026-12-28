@@ -103,7 +103,8 @@ export async function createBooking(db: D1Database, s: Settings, r: BookingReque
     name: r.name, email: r.email, phone: r.phone, address: r.address, town: r.town, notes: r.notes,
     answers: JSON.stringify(r.answers),
     price_low: e.low, price_high: e.high, later_price: e.later?.price ?? null, later_minutes: e.later?.minutes ?? null,
-    frequency: (r.job.frequency ?? 'once') as Frequency,
+    // The answers keep how often the cleaning itself will be.
+    frequency: (e.visit === 'clean' ? r.job.frequency ?? 'once' : 'once') as Frequency,
   });
   if (!booking || !auto) return booking;
   await confirm(db, s, booking.id, now);

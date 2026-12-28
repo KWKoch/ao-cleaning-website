@@ -30,10 +30,12 @@ export interface Service {
 }
 
 export const frequencyLabels = {
-  once: 'One time', weekly: 'Every week', biweekly: 'Every 2 weeks', monthly: 'Every 4 weeks',
+  once: 'Once', weekly: 'Weekly', biweekly: 'Bi-weekly (every 2 weeks)', monthly: 'Monthly (every 4 weeks)',
 } as const;
 /** Days between repeat visits. Four weeks keeps the same day of the week. */
 export const frequencyDays = { weekly: 7, biweekly: 14, monthly: 28 } as const;
+
+const frequency: Field = { name: 'frequency', label: 'How often', type: 'select', options: Object.entries(frequencyLabels) };
 
 export const extraLabels = {
   oven: 'Inside the oven', fridge: 'Inside the fridge', windows: 'Interior windows', pets: 'Heavy pet hair',
@@ -52,7 +54,7 @@ export const services: Service[] = [
     sizes: homes,
     quick: [
       { name: 'level', label: 'Level of clean', type: 'select', options: [['standard', 'Standard, for a home that’s cleaned regularly'], ['deep', 'Deep, for a first visit or built-up dirt']] },
-      { name: 'frequency', label: 'How often', type: 'select', options: Object.entries(frequencyLabels) },
+      frequency,
     ],
     visit: [
       { name: 'bedrooms', label: 'Bedrooms', type: 'number', min: 0, max: 30 },
@@ -105,7 +107,7 @@ export const services: Service[] = [
     sizes: workplaces,
     quick: [
       { name: 'space', label: 'Type of space', type: 'select', options: [['office', 'Office'], ['studio', 'Studio'], ['shop', 'Shop'], ['shared', 'Shared building space'], ['other', 'Something else']] },
-      { name: 'visits', label: 'How often', type: 'select', options: [['1', 'Once a week'], ['2', 'Twice a week'], ['3', '3 times a week'], ['5', '5 times a week'], ['7', 'Every day']] },
+      frequency,
     ],
     visit: [
       { name: 'restrooms', label: 'Restrooms', type: 'number', min: 0, max: 100 },

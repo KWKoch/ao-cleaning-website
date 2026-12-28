@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { estimate } from '../src/lib/booking/pricing';
+import { services } from '../src/lib/booking/services';
 import { defaultSettings as s } from '../src/lib/booking/settings';
 
 const fixed = (service: string, sqft: number, more = {}) => {
@@ -27,9 +28,10 @@ test('construction shows a range and books a walkthrough; a rough clean costs le
 // Portland's RKA Cleaning publishes $650 to $1,000 a month for 5,000 sq ft once
 // a week, about $1,950 to $2,400 for three nights, and a $150 minimum visit.
 test('commercial prices are per visit, never under the smallest visit, with a monthly total', () => {
-  expect(estimate(s, { service: 'commercial-cleaning', sqft: 5000, visits: 1 })).toMatchObject({ low: 150, high: 250, monthly: { low: 650, high: 1085 }, visit: 'walkthrough' });
-  expect(estimate(s, { service: 'commercial-cleaning', sqft: 5000, visits: 3 })).toMatchObject({ monthly: { low: 1950, high: 3250 } });
-  expect(estimate(s, { service: 'commercial-cleaning', sqft: 1000, visits: 1 })).toMatchObject({ low: 150, high: 150, atMinimum: true });
+  expect(estimate(s, { service: 'commercial-cleaning', sqft: 5000, frequency: 'weekly' })).toMatchObject({ low: 150, high: 250, monthly: { low: 650, high: 1085 }, visit: 'walkthrough' });
+  expect(estimate(s, { service: 'commercial-cleaning', sqft: 5000, frequency: 'biweekly' })).toMatchObject({ monthly: { low: 325, high: 540 } });
+  for (const frequency of ['once', 'monthly']) expect(estimate(s, { service: 'commercial-cleaning', sqft: 5000, frequency }).monthly).toBeUndefined();
+  expect(estimate(s, { service: 'commercial-cleaning', sqft: 1000, frequency: 'weekly' })).toMatchObject({ low: 150, high: 150, atMinimum: true });
 });
 
 test('a deep clean takes one and a half times as long as a standard one', () => {
@@ -74,4 +76,10 @@ test('a job longer than the working day becomes a walkthrough', () => {
 test('changing the hourly rate changes every price', () => {
   const e = estimate({ ...s, hourlyRate: 60 }, { service: 'move-out-cleaning', sqft: 2000 });
   expect(e).toMatchObject({ low: 480, high: 480 });
+});
+
+test('how often is always the same four choices', () => {
+  const asked = services.flatMap((x) => x.quick.filter((f) => f.label === 'How often').map((f) => [x.slug, f.options!.map(([value]) => value)]));
+  const four = ['once', 'weekly', 'biweekly', 'monthly'];
+  expect(asked).toEqual([['house-cleaning', four], ['commercial-cleaning', four]]);
 });

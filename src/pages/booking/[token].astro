@@ -45,8 +45,8 @@ const unsent = showcase && b.status === 'requested';
 ---
 <Base title="Your booking — AO Cleaning Company" description="Your booking with AO Cleaning Company." estimate={false}>
   <div class="page">
-    <h1>{unsent ? 'One last step' : heading}</h1>
-    {unsent ? <CallToFinish>Your request hasn’t reached us yet. To book this visit, please get in touch.</CallToFinish> : <p>{intro}</p>}
+    <h1>{unsent ? 'Confirm your time' : heading}</h1>
+    {unsent ? <CallToFinish>Your request hasn’t reached us yet. To confirm this time, please get in touch.</CallToFinish> : <p>{intro}</p>}
     <dl>
       <div><dt>Service</dt><dd>{service.title}{b.visit === 'walkthrough' && ' walkthrough'}</dd></div>
       <div><dt>When</dt><dd>{formatDate(b.date)} at {formatTime(b.start_min)}{b.visit === 'walkthrough' && `, about ${formatLength(b.end_min - b.start_min)}`}</dd></div>

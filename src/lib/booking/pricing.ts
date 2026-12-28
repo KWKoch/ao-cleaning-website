@@ -7,8 +7,6 @@ export interface Job {
   level?: string;
   frequency?: string;
   stage?: string;
-  /** Commercial visits per week. */
-  visits?: number;
   extras?: string[];
 }
 
@@ -26,7 +24,7 @@ export interface Estimate {
   cleanerHours?: number;
   /** Each later visit, when a repeat clean starts with a deep one. */
   later?: { price: number; minutes: number; discount: number };
-  /** Commercial dollars per month. */
+  /** Commercial dollars per month, when there is more than one visit in it. */
   monthly?: { low: number; high: number };
 }
 
@@ -39,10 +37,11 @@ export function estimate(s: Settings, job: Job): Estimate {
   if (!(service.slug in s.speeds)) {
     const range = s.ranges[job.stage === 'rough' ? 'construction-rough' : service.slug as keyof Settings['ranges']];
     const [low, high] = [range.low, range.high].map((rate) => nearest5(Math.max(job.sqft * rate, s.minimum)));
-    const month = (n: number) => nearest5((n * job.visits! * 52) / 12);
+    const visits = { weekly: 52, biweekly: 26 }[job.frequency ?? ''];
+    const month = (n: number) => nearest5((n * visits!) / 12);
     return {
       low, high, discount: 0, atMinimum: job.sqft * range.high <= s.minimum, ...walkthrough,
-      ...(job.visits && { monthly: { low: month(low), high: month(high) } }),
+      ...(visits && { monthly: { low: month(low), high: month(high) } }),
     };
   }
 

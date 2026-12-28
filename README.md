@@ -42,7 +42,7 @@ How a customer gets a price:
 
 1. `/book` (or `/book/<service>`), which also slides open over any page from the "Get an estimate" button (`EstimatePanel.astro`): service, size, level of clean, optional photos, a name and an email or phone. The rough price shows as they answer.
 2. The request lands in `/admin/estimates` with its photos, and the owner gets an email. The estimator sets the final price. Customers who left an email get it by email; for a phone number the page opens a ready-written text message.
-3. `/estimate/<token>`: the customer's own page, with the price and a link to pick a time. They can pick one before the final price is set.
+3. `/estimate/<token>`: the customer's own page, with the price and one main button, to book a time (a walkthrough for bigger jobs). They can book before the final price is set.
 
 The browser shrinks photos to 1,600 px JPEGs, which also removes their location. They are stored privately and deleted with the request after 180 days.
 
