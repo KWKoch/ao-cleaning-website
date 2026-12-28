@@ -46,8 +46,6 @@ export function demoPage(html: string, { origin, base }: DemoAddress): string {
 export const starting = (base: string) => `<section style="padding:12vh var(--gutter) 24vh;text-align:center">
 <h1 id="page-title">We can’t find that page</h1><p id="page-text">Try <a href="${base}/services">our services</a>, or <a href="${base}/contact">contact us</a>.</p></section>
 <script>
-// Inside the estimate panel, show only the message.
-if (window.top !== window) document.head.insertAdjacentHTML('beforeend', '<style>body > :not(main){display:none!important}</style>');
 if (/^\\/(book|booking|estimate|admin|api|demo-reset)(\\/|$)/.test(location.pathname.slice(${base.length}))) {
   var say = function (title, text) {
     document.getElementById('page-title').textContent = title;
