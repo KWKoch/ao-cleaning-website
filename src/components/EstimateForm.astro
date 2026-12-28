@@ -15,15 +15,15 @@ interface Props { service?: Service }
 const { service: chosen } = Astro.props;
 const s = await loadSettings(env.DB);
 const { daysOff: _daysOff, autoApprove: _auto, ...shared } = s;
-const optionText = (f: Field, value: string, label: string) => {
-  const off = f.name === 'frequency' && s.discounts[value as keyof typeof s.discounts];
+const optionText = (x: Service, f: Field, value: string, label: string) => {
+  const off = x.slug === 'house-cleaning' && f.name === 'frequency' && s.discounts[value as keyof typeof s.discounts];
   return off ? `${label}, ${off}% off` : label;
 };
 ---
 <form class="form page" id="estimate" novalidate data-settings={JSON.stringify(shared)}>
   <header>
     <h1>{chosen ? chosen.title : 'Get a price'}</h1>
-    <p>{chosen ? `${chosen.text} ` : ''}Answer a few questions to see a rough price now. Our estimator then sends you the final one.</p>
+    <p>{chosen ? `${chosen.text} ` : ''}Answer a few questions to see a rough price, then book your time.</p>
     {!s.confirmed && <SamplePrices />}
     <noscript><p class="error">This page needs JavaScript to show prices. You can also call us at {site.phone}.</p></noscript>
   </header>
@@ -52,7 +52,7 @@ const optionText = (f: Field, value: string, label: string) => {
             {f.label}
             <select name={f.name} autocomplete="off">
               {f.name !== 'frequency' && <option value="">Choose one</option>}
-              {f.options!.map(([value, label]) => <option value={value}>{optionText(f, value, label)}</option>)}
+              {f.options!.map(([value, label]) => <option value={value}>{optionText(x, f, value, label)}</option>)}
             </select>
           </label>
         ))}
@@ -95,7 +95,7 @@ const optionText = (f: Field, value: string, label: string) => {
     </div>
     <p class="error" id="problem" role="alert" hidden></p>
     <button class="button primary" type="submit">{showcase ? 'See my estimate' : 'Send for a final price'}</button>
-    <p class="hint">Nothing to pay now. You can pick a time next. Only our estimator sees your photos, and we delete them after 6 months.</p>
+    <p class="hint">Nothing to pay now. Next, you book your time. Only our estimator sees your photos, and we delete them after 6 months.</p>
   </aside>
   <a class="bar" id="bar" href="#summary" hidden>Rough estimate: <strong id="bar-price"></strong></a>
 </form>

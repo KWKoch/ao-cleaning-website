@@ -1,7 +1,6 @@
 ---
 import { env } from 'cloudflare:workers';
 import Base from '../../../layouts/Base.astro';
-import CallToFinish from '../../../components/CallToFinish.astro';
 import { showcase } from '../../../data/showcase';
 import { site } from '../../../data/site';
 import { estimatePrice } from '../../../lib/booking/display';
@@ -28,17 +27,15 @@ const heading = { new: 'Your rough estimate', priced: 'Your price is ready', clo
     <h1>{heading}</h1>
     <p class="price">{e.status === 'new' && e.low === e.high && 'About '}{estimatePrice(e)}</p>
     {e.reply && <p class="pre">{e.reply}</p>}
-    {e.status === 'new' && (showcase
-      ? <CallToFinish>Your request hasn’t reached us yet. To get your final price, please get in touch.</CallToFinish>
-      : <p>Thanks, {e.name.split(' ')[0]}. Our estimator will look at your details{e.photos > 0 && ' and photos'} and send the final price to {e.contact}.</p>)}
     {booking ? <p><a class="button primary" href={`/booking/${booking.token}`}>See your visit</a></p>
       : e.status === 'closed' ? <p>If you still need us, call {site.phone} or <a href="/book">ask for a new estimate</a>.</p>
       : (
         <div class="next">
-          <a class="button primary" href={`/estimate/${e.token}/time`}>{walkthrough ? 'Pick a walkthrough time' : 'Pick a time'}</a>
-          {e.status === 'new' && <p>{walkthrough ? 'We look at the space with you, then set the price.' : 'You can choose a day now. We confirm it together with your final price.'}</p>}
+          <a class="button primary" href={`/estimate/${e.token}/time`}>{walkthrough ? 'Book your walkthrough' : 'Book your cleaning'}</a>
+          <p>{walkthrough ? 'Choose a day and time. We look at the space with you, then set the price.' : 'Choose a day and time. Nothing to pay now.'}</p>
         </div>
       )}
+    {e.status === 'new' && !booking && !showcase && <p>Our estimator will also look at your details{e.photos > 0 && ' and photos'} and send the final price to {e.contact}.</p>}
     <dl>
       <div><dt>Service</dt><dd>{service.title}</dd></div>
       {answers.map(([q, a]) => <div><dt>{q}</dt><dd>{a}</dd></div>)}
@@ -52,8 +49,9 @@ const heading = { new: 'Your rough estimate', priced: 'Your price is ready', clo
 <style>
   .page { max-width: 760px; margin: 0 auto; padding: 48px var(--gutter) 96px; }
   .price { margin: 12px 0 24px; font: 400 clamp(1.5rem, 5vw, 2.25rem)/1.2 'Tenor Sans', serif; }
-  .next { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; margin: 24px 0; }
-  .next p { flex: 1 1 260px; margin: 0; }
+  .next { margin: 24px 0; }
+  .next .button { display: block; text-align: center; }
+  .next p { margin: 12px 0 0; }
   .pre { white-space: pre-wrap; overflow-wrap: anywhere; }
   dl { margin: 36px 0 24px; border-bottom: 1px solid #000; }
   dl div { display: grid; grid-template-columns: 9em 1fr; gap: 0 12px; padding: 12px 0; border-top: 1px solid #000; }

@@ -24,13 +24,13 @@ const walkthrough = estimate.visit === 'walkthrough';
 const today = localNow().date;
 const email = isEmail(e.contact) ? e.contact : '';
 ---
-<Base title="Pick a time — AO Cleaning Company" description="Pick a time for your cleaning with AO Cleaning Company." estimate={false}>
+<Base title="Book your time — AO Cleaning Company" description="Book a time for your cleaning with AO Cleaning Company." estimate={false}>
   <form class="form page" id="booking" novalidate data-service={service.slug} data-minutes={estimate.minutes}>
     <input type="hidden" name="estimate" value={e.token} />
     <input type="hidden" name="price" value={priceKey(estimate)} />
     <header>
       <p><a href={`/estimate/${e.token}`}>Back to your estimate</a></p>
-      <h1>{walkthrough ? 'Pick a walkthrough time' : 'Pick a time'}</h1>
+      <h1>{walkthrough ? 'Book your walkthrough' : 'Book your cleaning'}</h1>
       <p>{walkthrough ? 'We’ll look at the space with you and set the price.' : 'A few last details so the crew comes prepared.'}</p>
     </header>
 
@@ -97,7 +97,7 @@ const email = isEmail(e.contact) ? e.contact : '';
       <p class="price">{estimatePrice(e)}</p>
       <p id="chosen" hidden></p>
       <p class="error" id="problem" role="alert" hidden></p>
-      <button class="button primary" type="submit">{walkthrough ? 'Request walkthrough' : 'Request this time'}</button>
+      <button class="button primary" type="submit">{walkthrough ? 'Book this walkthrough' : 'Book this time'}</button>
       <p class="hint">{showcase ? `Next, call us at ${site.phone} to confirm it.` : e.final === null && !walkthrough ? 'We’ll email you to confirm the time and the final price.' : 'We’ll email you once it’s confirmed.'} Nothing to pay now. You can cancel online up to {s.cancelHours} hours before.</p>
     </aside>
   </form>

@@ -95,7 +95,7 @@ export async function onEstimate(env: MailEnv, e: EstimateRow, origin: string) {
   const rough = estimatePrice(e);
   if (email) {
     await toCustomer(env, { name: e.name, email }, `Your rough estimate: ${rough}`,
-      `Thanks for asking. Your rough estimate is ${rough}. We’ll look at your details and send you the final price.\n\n${asked(e)}\n\nSee it or pick a time here: ${origin}/estimate/${e.token}`);
+      `Thanks for asking. Your rough estimate is ${rough}. We’ll look at your details and send you the final price.\n\n${asked(e)}\n\nBook your time here: ${origin}/estimate/${e.token}`);
   }
   await sendEmail(env, {
     to: env.OWNER_EMAIL, replyTo: email, subject: `Estimate wanted: ${findService(e.service)!.title}, ${e.name}`,
@@ -110,5 +110,5 @@ export async function onEstimate(env: MailEnv, e: EstimateRow, origin: string) {
 export async function onPriced(env: MailEnv, e: EstimateRow, origin: string) {
   if (!isEmail(e.contact)) return;
   await toCustomer(env, { name: e.name, email: e.contact }, `Your price: ${estimatePrice(e)}`,
-    [`Your price for ${findService(e.service)!.title.toLowerCase()} is ${estimatePrice(e)}.`, e.reply, asked(e), `${e.booking_id ? 'See it' : 'Pick a time'} here: ${origin}/estimate/${e.token}`].filter(Boolean).join('\n\n'));
+    [`Your price for ${findService(e.service)!.title.toLowerCase()} is ${estimatePrice(e)}.`, e.reply, asked(e), `${e.booking_id ? 'See it' : 'Book your time'} here: ${origin}/estimate/${e.token}`].filter(Boolean).join('\n\n'));
 }

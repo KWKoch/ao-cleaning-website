@@ -73,7 +73,7 @@ export function parseJob(form: FormData, settings: Settings): Result<Quote> {
   const value = (name: string) => (service.quick.some((f) => f.name === name) ? text(form, name) : undefined);
   const job: Job = {
     service: service.slug, sqft: Number(text(form, 'sqft')),
-    level: value('level'), frequency: value('frequency'), stage: value('stage'), visits: Number(value('visits')) || undefined,
+    level: value('level'), frequency: value('frequency'), stage: value('stage'),
   };
   if (service.extras) {
     job.extras = [...new Set(form.getAll('extras').map(String))];

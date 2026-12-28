@@ -49,9 +49,9 @@ export const settingsFields: { title: string; hint?: string; fields: SettingFiel
   {
     title: 'Discounts for repeat house cleaning',
     fields: [
-      f('discounts.weekly', 'Every week', 0, 100, 1, '%'),
-      f('discounts.biweekly', 'Every 2 weeks', 0, 100, 1, '%'),
-      f('discounts.monthly', 'Every 4 weeks', 0, 100, 1, '%'),
+      f('discounts.weekly', 'Weekly', 0, 100, 1, '%'),
+      f('discounts.biweekly', 'Bi-weekly', 0, 100, 1, '%'),
+      f('discounts.monthly', 'Monthly', 0, 100, 1, '%'),
     ],
   },
   {

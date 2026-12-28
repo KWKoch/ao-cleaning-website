@@ -154,3 +154,13 @@ test('settings are saved over the defaults', async () => {
   expect((await store.loadSettings(db)).hourlyRate).toBe(60);
   await db.prepare('DELETE FROM settings').run();
 });
+
+test('a walkthrough is one visit, however often the cleaning will be', async () => {
+  const f = form({ ...house, service: 'commercial-cleaning', sqft: '5000', space: 'office', frequency: 'weekly', restrooms: '2', afterHours: 'yes', price: '150-250' });
+  const job = parseJob(f, s);
+  if (!job.ok) throw new Error(JSON.stringify(job.errors));
+  const r = parseRequest(f, job.value, now);
+  if (!r.ok) throw new Error(JSON.stringify(r.errors));
+  expect(await store.createBooking(db, s, r.value, now)).toMatchObject({ visit: 'walkthrough', frequency: 'once' });
+  expect(r.value.answers).toContainEqual(['How often', 'Weekly']);
+});
