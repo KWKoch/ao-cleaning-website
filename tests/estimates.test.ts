@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest';
 import * as estimates from '../src/lib/booking/estimates';
-import { onEstimate, onPriced } from '../src/lib/booking/notify';
+import { onEstimate, onPriced, onRequested } from '../src/lib/booking/notify';
 import { parseEstimate, parseRequest } from '../src/lib/booking/request';
 import { defaultSettings as s } from '../src/lib/booking/settings';
 import { createBooking, getById, loadSettings } from '../src/lib/booking/store';
@@ -105,4 +105,18 @@ test('a customer who left a phone number gets no email, and the owner’s email 
   const sent = await mail();
   expect(sent.map((m) => m.to_address)).toEqual(['owner@example.com']);
   expect(sent[0].reply_to).toBeNull();
+});
+
+test('customers are never told the hours or rate behind a price', async () => {
+  const e = await save();
+  const visit = { bedrooms: '3', bathrooms: '2', pets: 'none', date: '2027-01-04', start: '480', price: '375-375', name: 'Pat', email: 'pat@example.com', phone: '503 555 0100', address: '1 Main St', town: 'Salem' };
+  const r = parseRequest(form(visit), estimates.toQuote(e, s), now);
+  if (!r.ok) throw new Error(JSON.stringify(r.errors));
+  await onEstimate(env(), e, 'https://site.example');
+  await onRequested(env(), (await createBooking(t.DB, s, r.value, now))!, 'https://site.example');
+  const sent = await mail();
+  const [customer, owner] = ['pat@example.com', 'owner@example.com'].map((to) => sent.filter((m) => m.to_address === to));
+  expect(customer).toHaveLength(2);
+  for (const m of customer) expect(m.body).not.toMatch(/hour/i);
+  expect(owner.at(-1)!.body).toMatch(/about 4 hours/);
 });
